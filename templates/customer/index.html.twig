@@ -34,20 +34,20 @@
     {% if q or status %}<a href="{{ path('app_customer_index') }}" class="btn btn-secondary">Zurücksetzen</a>{% endif %}
 </form>
 
-<div class="card overflow-x-auto !p-0">
+<div class="card overflow-x-auto !p-0 [scrollbar-width:thin]">
     <table class="table-base">
         <thead>
         <tr>
             <th>{{ _self.sort('Unternehmen', 'company', sort, dir, q, status) }}</th>
-            <th>Kontakt</th>
-            <th>{{ _self.sort('Ort', 'city', sort, dir, q, status) }}</th>
-            <th class="text-right">{{ _self.sort('MA', 'employeeCount', sort, dir, q, status) }}</th>
-            <th class="text-right">{{ _self.sort('Plätze', 'seats', sort, dir, q, status) }}</th>
-            <th class="text-right">{{ _self.sort('Digital.', 'digitalizationRate', sort, dir, q, status) }}</th>
+            <th class="hidden sm:table-cell">Kontakt</th>
+            <th class="hidden sm:table-cell">{{ _self.sort('Ort', 'city', sort, dir, q, status) }}</th>
+            <th class="hidden text-right md:table-cell">{{ _self.sort('MA', 'employeeCount', sort, dir, q, status) }}</th>
+            <th class="hidden text-right md:table-cell">{{ _self.sort('Plätze', 'seats', sort, dir, q, status) }}</th>
+            <th class="hidden text-right md:table-cell">{{ _self.sort('Digital.', 'digitalizationRate', sort, dir, q, status) }}</th>
             <th class="text-right">{{ _self.sort('Score', 'leadScore', sort, dir, q, status) }}</th>
             <th>{{ _self.sort('Status', 'status', sort, dir, q, status) }}</th>
-            <th>{{ _self.sort('Letzter Kontakt', 'lastContactedAt', sort, dir, q, status) }}</th>
-            <th>Aktionen</th>
+            <th class="hidden lg:table-cell">{{ _self.sort('Letzter Kontakt', 'lastContactedAt', sort, dir, q, status) }}</th>
+            <th class="text-center">⚡</th>
         </tr>
         </thead>
         <tbody>
@@ -55,24 +55,34 @@
             <tr>
                 <td><a class="font-medium text-indigo-700 hover:underline" href="{{ path('app_customer_show', {id: c.id}) }}">{{ c.company }}</a>
                     {% if c.optOut %}<span class="badge ml-1 bg-red-100 text-red-700">Opt-out</span>{% endif %}</td>
-                <td class="text-slate-600">{{ c.contactName }}<div class="text-xs text-slate-400">{{ c.contactEmail }}</div></td>
-                <td>{{ c.city }}</td>
-                <td class="text-right">{{ c.employeeCount ?? '–' }}</td>
-                <td class="text-right">{{ c.seats ?? '–' }}</td>
-                <td class="text-right">{{ c.digitalizationRate is not null ? c.digitalizationRate ~ ' %' : '–' }}</td>
+                <td class="hidden text-slate-600 sm:table-cell">{{ c.contactName }}<div class="text-xs text-slate-400">{{ c.contactEmail }}</div></td>
+                <td class="hidden sm:table-cell">{{ c.city }}</td>
+                <td class="hidden text-right md:table-cell">{{ c.employeeCount ?? '–' }}</td>
+                <td class="hidden text-right md:table-cell">{{ c.seats ?? '–' }}</td>
+                <td class="hidden text-right md:table-cell">{{ c.digitalizationRate is not null ? c.digitalizationRate ~ ' %' : '–' }}</td>
                 <td class="text-right"><span class="font-semibold">{{ c.leadScore }}</span></td>
                 <td><span class="badge {{ c.status.badge }}">{{ c.status.label }}</span></td>
-                <td class="text-slate-500">{{ c.lastContactedAt ? c.lastContactedAt|date('d.m.Y') : '–' }}</td>
+                <td class="hidden text-slate-500 lg:table-cell">{{ c.lastContactedAt ? c.lastContactedAt|date('d.m.Y') : '–' }}</td>
                 <td>
-                    <div class="flex flex-wrap gap-1">
-                        {% if c.phone %}<a href="tel:{{ c.phone }}" class="btn btn-secondary !px-2 !py-1 text-xs" title="Anrufen: {{ c.phone }}">📞 Anrufen</a>{% endif %}
+                    <div class="flex items-center gap-1">
+                        {% if c.phone %}
+                            <a href="tel:{{ c.phone }}" class="btn-icon btn-secondary" title="Anrufen: {{ c.phone }}" aria-label="Anrufen: {{ c.phone }}">📞</a>
+                        {% endif %}
                         {% if c.contactEmail and not c.optOut %}
                             <form method="post" action="{{ path('app_customer_draft', {id: c.id, type: 'acquisition'}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('draft' ~ c.id) }}">
-                                <button class="btn btn-primary !px-2 !py-1 text-xs" title="KI-Akquise-Entwurf erstellen">✉ Akquise-Mail</button>
+                                <button class="btn-icon btn-primary" title="KI-Akquise-Entwurf erstellen" aria-label="Akquise-Mail verfassen">✉</button>
                             </form>
                         {% endif %}
-                        <a href="{{ path('app_customer_show', {id: c.id}) }}" class="btn btn-secondary !px-2 !py-1 text-xs" title="Termin im Lead-Detail vereinbaren (Status &amp; Notizen)">📅 Termin</a>
+                        <a href="{{ path('app_customer_show', {id: c.id}) }}" class="btn-icon btn-secondary" title="Termin vereinbaren / Lead-Detail" aria-label="Termin vereinbaren">📅</a>
+                        <form method="post" action="{{ path('app_customer_rescore', {id: c.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('rescore' ~ c.id) }}">
+                            <button class="btn-icon btn-secondary" title="Lead-Score neu berechnen" aria-label="Lead-Score neu berechnen">📊</button>
+                        </form>
+                        <form method="post" action="{{ path('app_customer_research', {id: c.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('research' ~ c.id) }}">
+                            <button class="btn-icon btn-secondary" title="KI-Recherche: Lücken im Lead füllen" aria-label="KI-Recherche">🔎</button>
+                        </form>
                     </div>
                 </td>
             </tr>
