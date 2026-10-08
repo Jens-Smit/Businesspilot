@@ -8,6 +8,7 @@ use App\Enum\LeadStatus;
 use App\Enum\MailDirection;
 use App\Enum\MailStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use SortDirection;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<Customer> */
@@ -34,7 +35,9 @@ class CustomerRepository extends ServiceEntityRepository
             $qb->andWhere('c.status = :s')->setParameter('s', $status->value);
         }
 
-        return $qb->orderBy('c.'.$sort, $dir)->getQuery()->getResult();
+        $direction = 'DESC' === strtoupper((string) $dir) ? SortDirection::Descending : SortDirection::Ascending;
+
+        return $qb->orderBy('c.'.$sort, $direction)->getQuery()->getResult();
     }
 
     public function findOneByEmail(string $email): ?Customer
@@ -69,8 +72,8 @@ class CustomerRepository extends ServiceEntityRepository
             ->andWhere("c.contactEmail != ''")
             ->andWhere('NOT EXISTS (SELECT m.id FROM '.EmailMessage::class.' m WHERE m.customer = c AND m.direction = :out)')
             ->setParameter('out', MailDirection::Outbound->value)
-            ->orderBy('c.leadScore', 'DESC')
-            ->addOrderBy('c.createdAt', 'ASC')
+            ->orderBy('c.leadScore', SortDirection::Descending)
+            ->addOrderBy('c.createdAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()->getResult();
     }
@@ -88,7 +91,7 @@ class CustomerRepository extends ServiceEntityRepository
             ->andWhere('NOT EXISTS (SELECT d.id FROM '.EmailMessage::class.' d WHERE d.customer = c AND d.direction = :out AND d.status = :draft)')
             ->setParameter('out', MailDirection::Outbound->value)
             ->setParameter('draft', MailStatus::Draft->value)
-            ->orderBy('c.lastContactedAt', 'ASC')
+            ->orderBy('c.lastContactedAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()->getResult();
     }

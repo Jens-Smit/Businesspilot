@@ -147,6 +147,8 @@ final class CustomerController extends AbstractController
             $em->flush();
             if ($updated) {
                 $this->addFlash('success', 'Recherche abgeschlossen – aktualisiert: '.implode(', ', $updated).'. Lead-Score neu berechnet: '.$customer->leadScore);
+            } elseif ($researcher->hasGaps($customer)) {
+                $this->addFlash('warning', 'Die KI konnte die offenen Felder nicht verlässlich recherchieren. Bitte manuell ergänzen (z. B. über die Website des Betriebs).');
             } else {
                 $this->addFlash('success', 'Keine offenen Felder gefunden – alle Daten sind bereits vollständig.');
             }
