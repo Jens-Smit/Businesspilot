@@ -44,7 +44,6 @@ final class CompanyResearcherTest extends TestCase
         $c = new Customer();
         $c->company = 'Testgasthof';
         $c->city = 'Lübeck';
-        $c->contactEmail = 'info@testgasthof.de';
 
         return $c;
     }
@@ -72,6 +71,7 @@ final class CompanyResearcherTest extends TestCase
     {
         $c = $this->customer();
         $c->contactName = 'Erika Mustermann';
+        $c->contactEmail = 'info@testgasthof.de';
         $c->phone = '0451 123456';
         $c->website = 'https://testgasthof.de';
         $c->industry = 'Restaurant';
@@ -94,6 +94,45 @@ final class CompanyResearcherTest extends TestCase
 
         self::assertSame([], $updated);
         self::assertNull($c->contactName);
+    }
+
+    public function testFillsContactEmail(): void
+    {
+        $c = $this->customer();
+        $this->willAnswer('{"contactName":"Max Chef","contactEmail":"info@testgasthof.de"}');
+
+        $updated = $this->researcher()->researchAndFill($c);
+
+        self::assertContains('contactEmail', $updated);
+        self::assertSame('info@testgasthof.de', $c->contactEmail);
+    }
+
+    public function testInvalidEmailIsRejected(): void
+    {
+        $c = $this->customer();
+        $this->willAnswer('{"contactEmail":"keine-echte-email"}');
+
+        $updated = $this->researcher()->researchAndFill($c);
+
+        self::assertNotContains('contactEmail', $updated);
+        self::assertNull($c->contactEmail);
+    }
+
+    public function testHasGaps(): void
+    {
+        $c = $this->customer();
+        self::assertTrue($this->researcher()->hasGaps($c));
+
+        $c->contactName = 'Erika Mustermann';
+        $c->contactEmail = 'info@testgasthof.de';
+        $c->phone = '0451 123456';
+        $c->website = 'https://testgasthof.de';
+        $c->industry = 'Restaurant';
+        $c->employeeCount = 10;
+        $c->seats = 50;
+        $c->digitalizationRate = 40;
+        $c->description = 'Klassisches Restaurant.';
+        self::assertFalse($this->researcher()->hasGaps($c));
     }
 
     public function testWebsiteGetsHttpsPrefix(): void
