@@ -18,7 +18,13 @@ final class CsvImportType extends AbstractType
                 'label' => 'CSV-Datei',
                 'constraints' => [
                     new NotBlank(message: 'Bitte eine CSV-Datei auswählen.'),
-                    new File(maxSize: '5M', extensions: ['csv', 'txt'], extensionsMessage: 'Nur .csv oder .txt erlaubt.'),
+                    new File(
+                        maxSize: '5M',
+                        extensions: ['csv', 'txt'],
+                        extensionsMessage: 'Nur .csv oder .txt erlaubt.',
+                        mimeTypes: ['text/csv', 'application/csv', 'text/x-comma-separated-values', 'text/x-csv', 'text/plain'],
+                        mimeTypesMessage: 'Die Datei muss eine CSV-Datei sein.',
+                    ),
                 ],
             ])
             ->add('updateExisting', CheckboxType::class, [
