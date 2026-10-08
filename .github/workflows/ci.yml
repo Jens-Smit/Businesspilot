@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: Tests & PHPStan (PHP 8.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlite, pdo_sqlite, ctype, iconv
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Build test database
+        run: |
+          composer dump-env test --no-interaction || true
+          APP_ENV=test php bin/console doctrine:schema:update --force --no-interaction
+
+      - name: PHPUnit
+        run: APP_ENV=test php bin/phpunit
+
+      - name: PHPStan (level 5)
+        run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Twig lint
+        run: php bin/console lint:twig templates/
+
+      - name: Container lint (dev)
+        run: php bin/console lint:container || true
+
+  deploy:
+    name: Deploy (nur main)
+    needs: tests
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlite, pdo_sqlite, ctype, iconv
+          coverage: none
+
+      - name: Install dependencies (prod)
+        run: composer install --prefer-dist --no-interaction --no-progress --no-dev --optimize-autoloader
+
+      - name: Deployment vorbereiten
+        run: |
+          php bin/console asset-map:compile
+          echo "Build-Artefakt vorbereitet – Deployment-Ziel hier ergänzen (z. B. rsync/SSH oder Platform.sh)."
