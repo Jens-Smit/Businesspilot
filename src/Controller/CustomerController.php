@@ -8,6 +8,7 @@ use App\Enum\MailType;
 use App\Form\CsvImportType;
 use App\Form\CustomerType;
 use App\Repository\CustomerRepository;
+use App\Service\Ai\CompanyResearcher;
 use App\Service\Ai\EmailGenerator;
 use App\Service\Import\CustomerCsvImporter;
 use App\Service\Lead\LeadScorer;
@@ -131,6 +132,27 @@ final class CustomerController extends AbstractController
             }
         }
 
+        return $this->redirectToRoute('app_customer_show', ['id' => $customer->id]);
+    }
+
+    #[Route('/{id}/research', name: 'app_customer_research', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function research(Customer $customer, Request $request, EntityManagerInterface $em, CompanyResearcher $researcher): Response
+    {
+        if (!$this->isCsrfTokenValid('research'.$customer->id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        try {
+            set_time_limit(180);
+            $updated = $researcher->researchAndFill($customer);
+            $em->flush();
+            if ($updated) {
+                $this->addFlash('success', 'Recherche abgeschlossen – aktualisiert: '.implode(', ', $updated).'. Lead-Score neu berechnet: '.$customer->leadScore);
+            } else {
+                $this->addFlash('success', 'Keine offenen Felder gefunden – alle Daten sind bereits vollständig.');
+            }
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'Recherche fehlgeschlagen: '.$e->getMessage());
+        }
         return $this->redirectToRoute('app_customer_show', ['id' => $customer->id]);
     }
 
