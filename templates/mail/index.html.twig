@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+{% set titles = {inbox: 'Posteingang', drafts: 'Entwürfe', sent: 'Gesendet'} %}
+{% block title %}{{ titles[box] }}{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold">{{ titles[box] }} <span class="text-base font-normal text-slate-400">({{ mails|length }})</span></h1>
+    <div class="flex gap-2">
+        {% if box == 'inbox' %}
+            <form method="post" action="{{ path('app_mail_fetch') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('fetch') }}">
+                <button class="btn btn-secondary">📥 Jetzt abrufen</button>
+            </form>
+        {% endif %}
+        <a href="{{ path('app_mail_new') }}" class="btn btn-primary">+ Neue E-Mail</a>
+    </div>
+</div>
+
+<div class="mb-4 flex gap-1 border-b border-slate-200 text-sm">
+    {% for key, label in titles %}
+        <a href="{{ path('app_mail_index', {box: key}) }}" class="-mb-px border-b-2 px-4 py-2 {{ box == key ? 'border-indigo-600 font-semibold text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800' }}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+{% if box == 'drafts' %}
+    <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Diese Entwürfe wurden <strong>nicht</strong> gesendet. Öffne einen Entwurf, prüfe/bearbeite ihn und sende ihn bewusst ab.
+    </p>
+{% endif %}
+
+<div class="card overflow-x-auto !p-0">
+    <table class="table-base">
+        <thead>
+        <tr>
+            <th>{{ box == 'inbox' ? 'Von' : 'An' }}</th>
+            <th>Betreff</th>
+            <th>Kunde</th>
+            <th>Typ</th>
+            <th>Datum</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for m in mails %}
+            {% set unread = m.isInbound and m.readAt is null %}
+            <tr class="cursor-pointer" onclick="window.location='{{ path('app_mail_show', {id: m.id}) }}'">
+                <td class="{{ unread ? 'font-semibold' : '' }}">{{ box == 'inbox' ? m.fromAddress : m.toAddress }}</td>
+                <td class="max-w-md truncate {{ unread ? 'font-semibold' : '' }}">
+                    <a href="{{ path('app_mail_show', {id: m.id}) }}" class="hover:underline">{{ m.subject }}</a>
+                    {% if m.aiGenerated %}<span class="badge ml-1 bg-violet-100 text-violet-700">KI</span>{% endif %}
+                </td>
+                <td>{% if m.customer %}<a class="text-indigo-600 hover:underline" href="{{ path('app_customer_show', {id: m.customer.id}) }}" onclick="event.stopPropagation()">{{ m.customer.company }}</a>{% else %}<span class="text-slate-400">–</span>{% endif %}</td>
+                <td>
+                    {% if m.sentiment %}<span class="badge {{ m.sentiment.badge }}">{{ m.sentiment.label }}</span>
+                    {% else %}<span class="badge bg-slate-100 text-slate-600">{{ m.type.label }}</span>{% endif %}
+                </td>
+                <td class="whitespace-nowrap text-slate-500">{{ m.date|date('d.m.Y H:i') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="py-10 text-center text-slate-500">Keine Nachrichten.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

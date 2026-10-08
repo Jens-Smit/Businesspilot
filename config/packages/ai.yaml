@@ -1,0 +1,20 @@
+# Symfony AI Bundle – Mistral (mistral-small-latest)
+# Doku: https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+ai:
+    platform:
+        mistral:
+            api_key: '%env(MISTRAL_API_KEY)%'
+
+    agent:
+        # Schreib-Agent: erstellt individuelle Mails, darf das Wissens-Tool nutzen
+        mailer:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools:
+                - 'App\Service\Ai\Tool\ProductKnowledgeTool'
+
+        # Analyse-Agent: Klassifikation von Antworten und Kampagnen-Auswertung (ohne Tools)
+        analyst:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools: false

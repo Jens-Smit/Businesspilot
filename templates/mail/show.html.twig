@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ mail.subject }}{% endblock %}
+
+{% block body %}
+<div class="mb-4">
+    <a href="{{ path('app_mail_index', {box: mail.isInbound ? 'inbox' : (mail.isDraft ? 'drafts' : 'sent')}) }}" class="text-sm text-slate-500 hover:text-slate-800">← Zurück</a>
+</div>
+
+<div class="card">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div class="min-w-0">
+            <h1 class="text-xl font-bold">{{ mail.subject }}</h1>
+            <div class="mt-2 space-y-0.5 text-sm text-slate-600">
+                <div><span class="inline-block w-12 text-slate-400">Von</span>{{ mail.isInbound ? mail.fromAddress : (mail.fromAddress ?: 'dein Postfach (beim Senden)') }}</div>
+                <div><span class="inline-block w-12 text-slate-400">An</span>{{ mail.toAddress ?: '–' }}</div>
+                <div><span class="inline-block w-12 text-slate-400">Datum</span>{{ mail.date|date('d.m.Y H:i') }}</div>
+                {% if mail.customer %}
+                    <div><span class="inline-block w-12 text-slate-400">Kunde</span><a class="text-indigo-600 hover:underline" href="{{ path('app_customer_show', {id: mail.customer.id}) }}">{{ mail.customer.company }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+            <span class="badge bg-slate-100 text-slate-600">{{ mail.type.label }}</span>
+            {% if mail.variant and not mail.isInbound %}<span class="badge bg-slate-100 text-slate-600">Vorlage: {{ mail.variant }}</span>{% endif %}
+            {% if mail.aiGenerated %}<span class="badge bg-violet-100 text-violet-700">KI-Entwurf</span>{% endif %}
+            {% if mail.sentiment %}<span class="badge {{ mail.sentiment.badge }}">{{ mail.sentiment.label }}</span>{% endif %}
+            <span class="badge {{ mail.status.badge }}">{{ mail.status.label }}</span>
+        </div>
+    </div>
+
+    {% if mail.aiSummary %}
+        <div class="mb-4 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+            <strong>KI-Zusammenfassung:</strong> {{ mail.aiSummary }}
+        </div>
+    {% endif %}
+
+    <div class="whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm leading-relaxed">{{ mail.body }}</div>
+
+    <div class="mt-5 flex flex-wrap gap-2">
+        {% if mail.isDraft %}
+            <a href="{{ path('app_mail_edit', {id: mail.id}) }}" class="btn btn-secondary">✏ Bearbeiten</a>
+            <form method="post" action="{{ path('app_mail_send', {id: mail.id}) }}" onsubmit="return confirm('E-Mail jetzt an {{ mail.toAddress|e('js') }} senden?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('send' ~ mail.id) }}">
+                <button class="btn btn-success">📤 Jetzt senden</button>
+            </form>
+        {% endif %}
+        {% if mail.isInbound %}
+            <form method="post" action="{{ path('app_mail_reply', {id: mail.id}) }}" class="flex gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token('reply' ~ mail.id) }}">
+                {% if mail.customer %}<button name="mode" value="ai" class="btn btn-primary">✨ Antwort mit KI entwerfen</button>{% endif %}
+                <button name="mode" value="blank" class="btn btn-secondary">↩ Leere Antwort</button>
+            </form>
+        {% endif %}
+        <form method="post" action="{{ path('app_mail_delete', {id: mail.id}) }}" onsubmit="return confirm('Nachricht wirklich löschen?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ mail.id) }}">
+            <button class="btn btn-danger">🗑 Löschen</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
