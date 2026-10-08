@@ -1,0 +1,100 @@
+<?php
+
+namespace Symfony\Config\Ai\Platform;
+
+use Symfony\Component\Config\Loader\ParamConfigurator;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+
+/**
+ * This class is automatically generated to help in creating a config.
+ */
+class OpenaiConfig 
+{
+    private $apiKey;
+    private $region;
+    private $httpClient;
+    private $_usedProperties = [];
+
+    /**
+     * @default null
+     * @param ParamConfigurator|mixed $value
+     * @return $this
+     */
+    public function apiKey($value): static
+    {
+        $this->_usedProperties['apiKey'] = true;
+        $this->apiKey = $value;
+
+        return $this;
+    }
+
+    /**
+     * The region for OpenAI API (EU, US, or null for default)
+     * @default null
+     * @param ParamConfigurator|mixed $value
+     * @return $this
+     */
+    public function region($value): static
+    {
+        $this->_usedProperties['region'] = true;
+        $this->region = $value;
+
+        return $this;
+    }
+
+    /**
+     * Service ID of the HTTP client to use
+     * @default 'http_client'
+     * @param ParamConfigurator|mixed $value
+     * @return $this
+     */
+    public function httpClient($value): static
+    {
+        $this->_usedProperties['httpClient'] = true;
+        $this->httpClient = $value;
+
+        return $this;
+    }
+
+    public function __construct(array $config = [])
+    {
+        if (array_key_exists('api_key', $config)) {
+            $this->_usedProperties['apiKey'] = true;
+            $this->apiKey = $config['api_key'];
+            unset($config['api_key']);
+        }
+
+        if (array_key_exists('region', $config)) {
+            $this->_usedProperties['region'] = true;
+            $this->region = $config['region'];
+            unset($config['region']);
+        }
+
+        if (array_key_exists('http_client', $config)) {
+            $this->_usedProperties['httpClient'] = true;
+            $this->httpClient = $config['http_client'];
+            unset($config['http_client']);
+        }
+
+        if ($config) {
+            throw new InvalidConfigurationException(sprintf('The following keys are not supported by "%s": ', __CLASS__).implode(', ', array_keys($config)));
+        }
+    }
+
+    public function toArray(): array
+    {
+        $output = [];
+        if (isset($this->_usedProperties['apiKey'])) {
+            $output['api_key'] = $this->apiKey;
+        }
+        if (isset($this->_usedProperties['region'])) {
+            $output['region'] = $this->region;
+        }
+        if (isset($this->_usedProperties['httpClient'])) {
+            $output['http_client'] = $this->httpClient;
+        }
+
+        return $output;
+    }
+
+}
