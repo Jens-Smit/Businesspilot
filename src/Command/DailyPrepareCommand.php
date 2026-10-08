@@ -9,10 +9,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\Scheduler\Attribute\AsCronTask;
 
-#[AsCommand(name: 'app:daily-prepare', description: 'Bereitet Akquise- und Nachfass-Entwürfe vor (versendet NICHTS).')]
-#[AsCronTask(expression: '0 6 * * *', timezone: 'Europe/Berlin')]
+#[AsCommand(name: 'app:daily-prepare', description: 'Bereitet Akquise- und Nachfass-Entwürfe vor (versendet NICHTS). Manueller Aufruf über Dashboard oder CLI – kein automatischer Cron mehr.')]
 final class DailyPrepareCommand extends Command
 {
     public function __construct(private readonly DailyPreparation $preparation)
