@@ -14,7 +14,7 @@
         </form>
         <form method="post" action="{{ path('app_dashboard_prepare') }}" onsubmit="return confirm('Entwürfe jetzt vorbereiten? Das kann ein bis zwei Minuten dauern.')">
             <input type="hidden" name="_token" value="{{ csrf_token('prepare') }}">
-            <button class="btn btn-primary">✨ Entwürfe jetzt vorbereiten</button>
+            <button class="btn btn-primary">✨ Entwürfe manuell vorbereiten</button>
         </form>
     </div>
 </div>

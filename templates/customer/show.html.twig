@@ -82,6 +82,10 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('rescore' ~ customer.id) }}">
                     <button class="btn btn-secondary w-full">🔄 Lead-Score neu berechnen</button>
                 </form>
+                <form method="post" action="{{ path('app_customer_research', {id: customer.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('research' ~ customer.id) }}">
+                    <button class="btn btn-secondary w-full">🔎 KI-Recherche: Lücken im Lead füllen</button>
+                </form>
             </div>
         </div>
 
