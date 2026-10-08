@@ -51,8 +51,14 @@ final class CustomerOverviewCtaTest extends WebTestCase
         $row = $crawler->filter('tr:contains("Testgasthof CTA")');
         self::assertCount(1, $row);
         self::assertCount(1, $row->filter('a[href="tel:0451 987654"]'), 'Anrufen-CTA muss vorhanden sein.');
-        self::assertCount(1, $row->filter('button:contains("Akquise-Mail")'), 'Akquise-Mail-CTA muss vorhanden sein.');
-        self::assertCount(1, $row->filter('a:contains("Termin")'), 'Termin-CTA muss vorhanden sein.');
+        self::assertCount(1, $row->filter('button[title="KI-Akquise-Entwurf erstellen"]'), 'Akquise-CTA muss vorhanden sein.');
+        self::assertCount(1, $row->filter('a[title="Termin vereinbaren / Lead-Detail"]'), 'Termin-CTA muss vorhanden sein.');
+        self::assertCount(1, $row->filter('button[title="Lead-Score neu berechnen"]'), 'Score-CTA muss vorhanden sein.');
+        self::assertCount(1, $row->filter('button[title="KI-Recherche: Lücken im Lead füllen"]'), 'Recherche-CTA muss vorhanden sein.');
+        // Icon-only: kein Button enthält sichtbaren Text
+        foreach ($row->filter('button.btn-icon') as $btn) {
+            self::assertEmpty(preg_replace('/[\p{S}\p{C}]/u', '', (string) $btn->textContent), 'CTA-Buttons müssen ohne Text (nur Icon) sein.');
+        }
     }
 
     public function testNoPhoneHidesCallButton(): void

@@ -21,6 +21,7 @@ Regeln:
 - Fülle NUR die als "offen" markierten Felder. Alle anderen Felder stehen dir nur als Kontext zur Verfügung.
 - Erfinde keine Fakten: Wenn du zu einem Feld keine belastbare Angabe machen kannst, gib null zurück.
 - contactName: Name einer realen Geschäftsführung/Inhabers, wenn bekannt. Sonst null.
+- contactEmail: Offizielle Kontakt-E-Mail-Adresse des Betriebs (z. B. info@..., reservierung@...), wenn öffentlich findbar. Keine privaten Adressen erraten. Sonst null.
 - website/phone: Nur wenn du die Angabe sicher einordnen kannst (z. B. bekannte Domain des Betriebs), sonst null.
 - employeeCount/seats: realistische Schätzung für den Betriebstyp (Restaurant/Café/Bar), sonst null.
 - digitalizationRate: grobe Schätzung 0-100 (Online-Reservierung, Bestellsysteme, digitale Speisekarte), sonst null.
@@ -36,28 +37,25 @@ TXT;
     }
 
     /**
+     * Ob der Kunde noch unausgefüllte recherchierbare Felder hat.
+     */
+    public function hasGaps(Customer $customer): bool
+    {
+        foreach ($this->openFields($customer) as $_label) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Rechercheiert fehlende Felder und füllt sie im Kunden-Objekt.
      *
      * @return list<string> Liste der aktualisierten Felder
      */
     public function researchAndFill(Customer $customer): array
     {
-        $open = [];
-        $fields = [
-            'contactName' => [$customer->contactName, 'Ansprechpartner (Geschäftsführung/Inhaber)'],
-            'phone' => [$customer->phone, 'Telefonnummer'],
-            'website' => [$customer->website, 'Website'],
-            'industry' => [$customer->industry, 'Branche'],
-            'employeeCount' => [$customer->employeeCount, 'Anzahl Mitarbeiter (ganze Zahl)'],
-            'seats' => [$customer->seats, 'Sitzplätze (ganze Zahl)'],
-            'digitalizationRate' => [$customer->digitalizationRate, 'Digitalisierungsquote 0-100 (ganze Zahl)'],
-            'description' => [$customer->description, 'Kurzbeschreibung des Betriebs'],
-        ];
-        foreach ($fields as $prop => [$current, $label]) {
-            if (null === $current || '' === trim((string) $current)) {
-                $open[$prop] = $label;
-            }
-        }
+        $open = $this->openFields($customer);
         if (!$open) {
             return [];
         }
@@ -88,8 +86,9 @@ TXT;
             if ('null' === mb_strtolower(trim((string) $value))) {
                 continue;
             }
-            $this->apply($customer, $prop, (string) $value);
-            $updated[] = $prop;
+            if ($this->apply($customer, $prop, (string) $value)) {
+                $updated[] = $prop;
+            }
         }
 
         if ($updated) {
@@ -99,7 +98,31 @@ TXT;
         return $updated;
     }
 
-    private function apply(Customer $c, string $prop, string $value): void
+    /** @return array<string, string> property => Beschreibung für die KI */
+    private function openFields(Customer $customer): array
+    {
+        $fields = [
+            'contactName' => [$customer->contactName, 'Ansprechpartner (Geschäftsführung/Inhaber)'],
+            'contactEmail' => [$customer->contactEmail, 'E-Mail-Adresse des Betriebs (nur wenn auf der Website/im Impressum öffentlich findbar, sonst null)'],
+            'phone' => [$customer->phone, 'Telefonnummer'],
+            'website' => [$customer->website, 'Website'],
+            'industry' => [$customer->industry, 'Branche'],
+            'employeeCount' => [$customer->employeeCount, 'Anzahl Mitarbeiter (ganze Zahl)'],
+            'seats' => [$customer->seats, 'Sitzplätze (ganze Zahl)'],
+            'digitalizationRate' => [$customer->digitalizationRate, 'Digitalisierungsquote 0-100 (ganze Zahl)'],
+            'description' => [$customer->description, 'Kurzbeschreibung des Betriebs'],
+        ];
+        $open = [];
+        foreach ($fields as $prop => [$current, $label]) {
+            if (null === $current || '' === trim((string) $current)) {
+                $open[$prop] = $label;
+            }
+        }
+
+        return $open;
+    }
+
+    private function apply(Customer $c, string $prop, string $value): bool
     {
         $value = trim($value);
         switch ($prop) {
@@ -117,8 +140,17 @@ TXT;
                 }
                 $c->website = mb_substr($value, 0, 255);
                 break;
+            case 'contactEmail':
+                $value = filter_var(trim($value), \FILTER_VALIDATE_EMAIL) ?: null;
+                if (null === $value) {
+                    return false;
+                }
+                $c->contactEmail = mb_substr($value, 0, 255);
+                break;
             default:
                 $c->$prop = mb_substr($value, 0, 255);
         }
+
+        return true;
     }
 }
