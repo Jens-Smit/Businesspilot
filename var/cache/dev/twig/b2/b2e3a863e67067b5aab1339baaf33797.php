@@ -482,6 +482,6 @@ class __TwigTemplate_10d58b2db01e9c0a58b0e474b81ba35d extends Template
         </ul>
     {%- endif -%}
 {%- endblock form_errors %}
-", "form/tailwind_theme.html.twig", "/workspaces/Leadpilot/templates/form/tailwind_theme.html.twig");
+", "form/tailwind_theme.html.twig", "/home/jens/projects/Leadpilot/templates/form/tailwind_theme.html.twig");
     }
 }

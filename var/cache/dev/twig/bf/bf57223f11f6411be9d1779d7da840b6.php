@@ -284,6 +284,6 @@ class __TwigTemplate_5044bababe8a0e79b7eadd4da1a39e52 extends Template
     {% endfor %}
 </div>
 {% endblock %}
-", "template/index.html.twig", "/workspaces/Leadpilot/templates/template/index.html.twig");
+", "template/index.html.twig", "/home/jens/projects/Leadpilot/templates/template/index.html.twig");
     }
 }

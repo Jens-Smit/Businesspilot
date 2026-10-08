@@ -257,6 +257,6 @@ class __TwigTemplate_2c069c337adc8f8dcb88c3a03d4d66b1 extends Template
     </div>
 </div>
 {% endblock %}
-", "customer/import.html.twig", "/workspaces/Leadpilot/templates/customer/import.html.twig");
+", "customer/import.html.twig", "/home/jens/projects/Leadpilot/templates/customer/import.html.twig");
     }
 }
