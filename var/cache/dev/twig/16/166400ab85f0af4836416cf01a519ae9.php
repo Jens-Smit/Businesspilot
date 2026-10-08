@@ -354,6 +354,6 @@ class __TwigTemplate_dad0a400c52fa3ac0ab8d8d55a1e409d extends Template
 </div>
 </body>
 </html>
-", "base.html.twig", "/workspaces/Leadpilot/templates/base.html.twig");
+", "base.html.twig", "/home/jens/projects/Leadpilot/templates/base.html.twig");
     }
 }

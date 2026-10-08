@@ -503,6 +503,6 @@ class __TwigTemplate_ef909441004835e2af3e8dd9072e6a0d extends Template
     </div>
 </div>
 {% endblock %}
-", "customer/show.html.twig", "/workspaces/Leadpilot/templates/customer/show.html.twig");
+", "customer/show.html.twig", "/home/jens/projects/Leadpilot/templates/customer/show.html.twig");
     }
 }

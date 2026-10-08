@@ -170,6 +170,6 @@ class __TwigTemplate_e597141f9b87168fad1327643081b589 extends Template
     {{ form_end(form, {render_rest: false}) }}
 </div>
 {% endblock %}
-", "product/form.html.twig", "/workspaces/Leadpilot/templates/product/form.html.twig");
+", "product/form.html.twig", "/home/jens/projects/Leadpilot/templates/product/form.html.twig");
     }
 }
