@@ -28,7 +28,7 @@ jobs:
           APP_ENV=test php bin/console doctrine:schema:update --force --no-interaction
 
       - name: PHPUnit
-        run: APP_ENV=test php bin/phpunit
+        run: APP_ENV=test php vendor/bin/phpunit
 
       - name: PHPStan (level 5)
         run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
