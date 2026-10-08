@@ -11,7 +11,14 @@
     {{ form_start(form) }}
         {{ form_widget(form) }}
         <p class="mb-4 text-xs text-slate-500">Beim Speichern wird nichts versendet. Senden erfolgt separat über „Jetzt senden“.</p>
-        <button type="submit" class="btn btn-primary">Entwurf speichern</button>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="submit" class="btn btn-primary">Entwurf speichern</button>
+            {% if mail.id %}
+                <button type="submit" formaction="{{ path('app_mail_ai_correct', {id: mail.id}) }}" class="btn btn-secondary">
+                    ✨ Mit KI korrigieren (Rechtschreibung, Ausdruck &amp; Tonalität)
+                </button>
+            {% endif %}
+        </div>
     {{ form_end(form, {render_rest: false}) }}
 </div>
 {% endblock %}

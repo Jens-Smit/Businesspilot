@@ -5,7 +5,6 @@ namespace App\Service\Ai;
 use App\Entity\AiInsight;
 use App\Entity\EmailTemplate;
 use App\Enum\MailType;
-use App\Repository\AiInsightRepository;
 use App\Repository\EmailTemplateRepository;
 use App\Service\Stats\CampaignStats;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,7 +31,6 @@ TXT;
         private readonly AgentInterface $agent,
         private readonly CampaignStats $stats,
         private readonly EmailTemplateRepository $templates,
-        private readonly AiInsightRepository $insights,
         private readonly EntityManagerInterface $em,
     ) {
     }
