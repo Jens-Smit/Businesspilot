@@ -47,7 +47,7 @@
         {% if mail.isInbound %}
             <form method="post" action="{{ path('app_mail_reply', {id: mail.id}) }}" class="flex gap-2">
                 <input type="hidden" name="_token" value="{{ csrf_token('reply' ~ mail.id) }}">
-                {% if mail.customer %}<button name="mode" value="ai" class="btn btn-primary">✨ Antwort mit KI entwerfen</button>{% endif %}
+                <button name="mode" value="ai" class="btn btn-primary">✨ Antwort mit KI entwerfen</button>
                 <button name="mode" value="blank" class="btn btn-secondary">↩ Leere Antwort</button>
             </form>
         {% endif %}
