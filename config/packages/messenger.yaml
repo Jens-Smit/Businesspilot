@@ -1,0 +1,5 @@
+# Messenger wird für den Scheduler (Cron-Aufgaben) benötigt.
+# E-Mails werden bewusst synchron und nur auf Knopfdruck gesendet (kein Routing der Mailer-Messages).
+framework:
+    messenger:
+        enabled: true

@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+{% block title %}Produktwissen{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold">Produktwissen</h1>
+        <p class="text-sm text-slate-500">Hier pflegst du alles zu deiner SaaS-Anwendung. Die KI nutzt es für Akquise-, Nachfass- und Antwortmails.</p>
+    </div>
+    <a href="{{ path('app_product_new') }}" class="btn btn-primary">+ Neuer Eintrag</a>
+</div>
+
+<div class="space-y-4">
+    {% for e in entries %}
+        <div class="card">
+            <div class="mb-2 flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="font-semibold">{{ e.title }}</div>
+                    {% if e.pinned %}<span class="badge bg-indigo-100 text-indigo-700">📌 angeheftet</span>{% endif %}
+                </div>
+                <div class="flex gap-1.5">
+                    <a href="{{ path('app_product_edit', {id: e.id}) }}" class="btn btn-secondary btn-sm">Bearbeiten</a>
+                    <form method="post" action="{{ path('app_product_delete', {id: e.id}) }}" onsubmit="return confirm('Eintrag löschen?')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ e.id) }}">
+                        <button class="btn btn-danger btn-sm">Löschen</button>
+                    </form>
+                </div>
+            </div>
+            <div class="line-clamp-4 whitespace-pre-line text-sm text-slate-600">{{ e.content }}</div>
+            <div class="mt-2 text-xs text-slate-400">Aktualisiert {{ e.updatedAt|date('d.m.Y H:i') }}</div>
+        </div>
+    {% else %}
+        <div class="card text-sm text-slate-500">Noch keine Einträge. Beschreibe Funktionen, Preise, Zielgruppen und typische Einwände deines Produkts.</div>
+    {% endfor %}
+</div>
+{% endblock %}

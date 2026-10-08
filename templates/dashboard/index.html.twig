@@ -1,0 +1,152 @@
+{% extends 'base.html.twig' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="text-2xl font-bold">Dashboard</h1>
+        <p class="text-sm text-slate-500">Alles Wichtige auf einen Blick – gesendet wird nur, was du freigibst.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <form method="post" action="{{ path('app_mail_fetch') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('fetch') }}">
+            <button class="btn btn-secondary">📥 Mails abrufen</button>
+        </form>
+        <form method="post" action="{{ path('app_dashboard_prepare') }}" onsubmit="return confirm('Entwürfe jetzt vorbereiten? Das kann ein bis zwei Minuten dauern.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('prepare') }}">
+            <button class="btn btn-primary">✨ Entwürfe jetzt vorbereiten</button>
+        </form>
+    </div>
+</div>
+
+{# KPI-Karten #}
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <a href="{{ path('app_mail_index', {box: 'inbox'}) }}" class="card block hover:border-indigo-300">
+        <div class="card-title">Ungelesene Antworten</div>
+        <div class="text-3xl font-bold {{ unread > 0 ? 'text-amber-600' : '' }}">{{ unread }}</div>
+    </a>
+    <a href="{{ path('app_mail_index', {box: 'drafts'}) }}" class="card block hover:border-indigo-300">
+        <div class="card-title">Entwürfe zum Senden</div>
+        <div class="text-3xl font-bold">{{ draftsAcquisition + draftsFollowUp + draftsReply }}</div>
+        <div class="mt-1 text-xs text-slate-500">{{ draftsAcquisition }} Akquise · {{ draftsFollowUp }} Nachfass · {{ draftsReply }} Antworten</div>
+    </a>
+    <div class="card">
+        <div class="card-title">Gesendet (7 Tage)</div>
+        <div class="text-3xl font-bold">{{ sentWeek }}</div>
+        <div class="mt-1 text-xs text-slate-500">Gesamt: {{ overview.sent }}</div>
+    </div>
+    <div class="card">
+        <div class="card-title">Rücklaufquote</div>
+        <div class="text-3xl font-bold">{{ overview.replyRate }} %</div>
+        <div class="mt-1 text-xs text-slate-500">davon positiv: {{ overview.engagedRate }} % ({{ overview.engaged }} von {{ overview.sent }})</div>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+    {# Funnel #}
+    <div class="card lg:col-span-2">
+        <div class="card-title">Lead-Pipeline ({{ total }} Kunden)</div>
+        <div class="space-y-3">
+            {% for s in statuses %}
+                {% set n = byStatus[s.value]|default(0) %}
+                {% set pct = total > 0 ? (n / total * 100)|round : 0 %}
+                <a href="{{ path('app_customer_index', {status: s.value}) }}" class="block">
+                    <div class="mb-1 flex justify-between text-sm">
+                        <span class="badge {{ s.badge }}">{{ s.label }}</span>
+                        <span class="font-medium">{{ n }}</span>
+                    </div>
+                    <div class="h-2.5 w-full rounded-full bg-slate-100">
+                        <div class="h-2.5 rounded-full {{ s.bar }}" style="width: {{ max(pct, n > 0 ? 2 : 0) }}%"></div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# Neueste Antworten #}
+    <div class="card">
+        <div class="card-title">Neueste Antworten</div>
+        {% for m in latestInbound %}
+            <a href="{{ path('app_mail_show', {id: m.id}) }}" class="block border-b border-slate-100 py-2.5 last:border-0 hover:bg-slate-50">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-sm {{ m.readAt is null ? 'font-semibold' : '' }}">{{ m.customer ? m.customer.company : m.fromAddress }}</span>
+                    {% if m.sentiment %}<span class="badge {{ m.sentiment.badge }}">{{ m.sentiment.label }}</span>{% endif %}
+                </div>
+                <div class="truncate text-xs text-slate-500">{{ m.subject }} · {{ m.date|date('d.m. H:i') }}</div>
+            </a>
+        {% else %}
+            <p class="text-sm text-slate-500">Noch keine Antworten.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+    {# Heiße Leads #}
+    <div class="card">
+        <div class="card-title">🔥 Interessierte Leads</div>
+        {% for c in hotLeads %}
+            <a href="{{ path('app_customer_show', {id: c.id}) }}" class="flex items-center justify-between border-b border-slate-100 py-2.5 last:border-0 hover:bg-slate-50">
+                <div>
+                    <div class="text-sm font-medium">{{ c.company }}</div>
+                    <div class="text-xs text-slate-500">{{ c.contactName }} {{ c.city ? '· ' ~ c.city }}</div>
+                </div>
+                <span class="badge bg-indigo-100 text-indigo-700">Score {{ c.leadScore }}</span>
+            </a>
+        {% else %}
+            <p class="text-sm text-slate-500">Noch keine interessierten Leads.</p>
+        {% endfor %}
+    </div>
+
+    {# Vorlagen-Performance #}
+    <div class="card">
+        <div class="card-title">Performance je Vorlage</div>
+        {% if variants %}
+            <div class="overflow-x-auto">
+                <table class="table-base">
+                    <thead><tr><th>Variante</th><th class="text-right">Gesendet</th><th class="text-right">Antworten</th><th class="text-right">Positiv</th></tr></thead>
+                    <tbody>
+                    {% for name, v in variants %}
+                        <tr>
+                            <td>{{ name }}</td>
+                            <td class="text-right">{{ v.sent }}</td>
+                            <td class="text-right">{{ v.replied }} <span class="text-xs text-slate-400">({{ v.replyRate }} %)</span></td>
+                            <td class="text-right">{{ v.engaged }} <span class="text-xs text-slate-400">({{ v.engagedRate }} %)</span></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">Sobald Mails gesendet wurden, erscheint hier die Auswertung.</p>
+        {% endif %}
+    </div>
+</div>
+
+{# KI-Auswertung #}
+<div class="card mt-6">
+    <div class="mb-3 flex items-center justify-between">
+        <div class="card-title !mb-0">🤖 KI-Auswertung &amp; Optimierung</div>
+        <form method="post" action="{{ path('app_dashboard_optimize') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('optimize') }}">
+            <button class="btn btn-secondary btn-sm">Jetzt auswerten</button>
+        </form>
+    </div>
+    {% if insight %}
+        <p class="mb-2 text-xs text-slate-500">Stand: {{ insight.createdAt|date('d.m.Y H:i') }} · fließt automatisch in neue Entwürfe ein</p>
+        <div class="whitespace-pre-line text-sm leading-relaxed">{{ insight.content }}</div>
+        {% if insight.suggestedTemplate and not insight.suggestionAdopted %}
+            <div class="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+                <div class="text-sm font-semibold text-indigo-900">Vorschlag für neue Vorlage: {{ insight.suggestedTemplate.name }}</div>
+                <div class="mt-1 text-sm"><strong>Betreff:</strong> {{ insight.suggestedTemplate.subject }}</div>
+                <div class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ insight.suggestedTemplate.body }}</div>
+                <form method="post" action="{{ path('app_insight_adopt', {id: insight.id}) }}" class="mt-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('adopt' ~ insight.id) }}">
+                    <button class="btn btn-primary btn-sm">Als Vorlage übernehmen &amp; testen</button>
+                </form>
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="text-sm text-slate-500">Nach den ersten 10 gesendeten Mails analysiert die KI täglich um 05:30 Uhr, was Antworten erzeugt, und passt die Entwürfe entsprechend an.</p>
+    {% endif %}
+</div>
+{% endblock %}

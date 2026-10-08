@@ -1,0 +1,7 @@
+# Wird von "symfony server:start" automatisch ausgeführt (Docs: https://symfony.com/doc/current/setup/symfony_server.html)
+workers:
+    tailwind:
+        cmd: ['symfony', 'console', 'tailwind:build', '--watch']
+    scheduler:
+        # Führt die Cron-Aufgaben aus: 05:30 Auswertung, 06:00 Entwürfe, alle 10 Min. Mail-Abruf
+        cmd: ['symfony', 'console', 'messenger:consume', 'scheduler_default', '-vv']

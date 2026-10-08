@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+{% block title %}Kunden{% endblock %}
+
+{% macro sort(label, field, sort, dir, q, status) %}
+    {% set newDir = (sort == field and dir == 'ASC') ? 'DESC' : 'ASC' %}
+    <a class="hover:text-indigo-600" href="{{ path('app_customer_index', {q: q, status: status, sort: field, dir: newDir}) }}">
+        {{ label }}{% if sort == field %} {{ dir == 'ASC' ? '▲' : '▼' }}{% endif %}
+    </a>
+{% endmacro %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold">Kunden <span class="text-base font-normal text-slate-400">({{ customers|length }})</span></h1>
+    <div class="flex gap-2">
+        <a href="{{ path('app_customer_import') }}" class="btn btn-secondary">⬆ CSV-Import</a>
+        <a href="{{ path('app_customer_new') }}" class="btn btn-primary">+ Neuer Kunde</a>
+    </div>
+</div>
+
+<form method="get" class="card mb-4 flex flex-wrap items-end gap-3 !p-4">
+    <div class="min-w-48 flex-1">
+        <label class="mb-1 block text-xs font-medium text-slate-500">Suche</label>
+        <input type="search" name="q" value="{{ q }}" placeholder="Firma, Person, Ort, E-Mail, Branche …"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+    </div>
+    <div>
+        <label class="mb-1 block text-xs font-medium text-slate-500">Status</label>
+        <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="">Alle</option>
+            {% for s in statuses %}<option value="{{ s.value }}" {{ status == s.value ? 'selected' }}>{{ s.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-secondary">Filtern</button>
+    {% if q or status %}<a href="{{ path('app_customer_index') }}" class="btn btn-secondary">Zurücksetzen</a>{% endif %}
+</form>
+
+<div class="card overflow-x-auto !p-0">
+    <table class="table-base">
+        <thead>
+        <tr>
+            <th>{{ _self.sort('Unternehmen', 'company', sort, dir, q, status) }}</th>
+            <th>Kontakt</th>
+            <th>{{ _self.sort('Ort', 'city', sort, dir, q, status) }}</th>
+            <th class="text-right">{{ _self.sort('MA', 'employeeCount', sort, dir, q, status) }}</th>
+            <th class="text-right">{{ _self.sort('Plätze', 'seats', sort, dir, q, status) }}</th>
+            <th class="text-right">{{ _self.sort('Digital.', 'digitalizationRate', sort, dir, q, status) }}</th>
+            <th class="text-right">{{ _self.sort('Score', 'leadScore', sort, dir, q, status) }}</th>
+            <th>{{ _self.sort('Status', 'status', sort, dir, q, status) }}</th>
+            <th>{{ _self.sort('Letzter Kontakt', 'lastContactedAt', sort, dir, q, status) }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for c in customers %}
+            <tr>
+                <td><a class="font-medium text-indigo-700 hover:underline" href="{{ path('app_customer_show', {id: c.id}) }}">{{ c.company }}</a>
+                    {% if c.optOut %}<span class="badge ml-1 bg-red-100 text-red-700">Opt-out</span>{% endif %}</td>
+                <td class="text-slate-600">{{ c.contactName }}<div class="text-xs text-slate-400">{{ c.contactEmail }}</div></td>
+                <td>{{ c.city }}</td>
+                <td class="text-right">{{ c.employeeCount ?? '–' }}</td>
+                <td class="text-right">{{ c.seats ?? '–' }}</td>
+                <td class="text-right">{{ c.digitalizationRate is not null ? c.digitalizationRate ~ ' %' : '–' }}</td>
+                <td class="text-right"><span class="font-semibold">{{ c.leadScore }}</span></td>
+                <td><span class="badge {{ c.status.badge }}">{{ c.status.label }}</span></td>
+                <td class="text-slate-500">{{ c.lastContactedAt ? c.lastContactedAt|date('d.m.Y') : '–' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="9" class="py-10 text-center text-slate-500">Keine Kunden gefunden. <a class="text-indigo-600 underline" href="{{ path('app_customer_import') }}">CSV importieren</a> oder <a class="text-indigo-600 underline" href="{{ path('app_customer_new') }}">Kunden anlegen</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+{% block title %}Vorlagen{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold">E-Mail-Vorlagen</h1>
+        <p class="text-sm text-slate-500">Mehrere aktive Vorlagen eines Typs werden automatisch gegeneinander getestet (A/B). Gute Varianten werden häufiger genutzt.</p>
+    </div>
+    <a href="{{ path('app_template_new') }}" class="btn btn-primary">+ Neue Vorlage</a>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-2">
+    {% for t in templates %}
+        {% set s = stats[t.name]|default(null) %}
+        <div class="card {{ t.active ? '' : 'opacity-60' }}">
+            <div class="mb-2 flex items-start justify-between gap-2">
+                <div>
+                    <div class="font-semibold">{{ t.name }}</div>
+                    <div class="mt-1 flex gap-1.5">
+                        <span class="badge bg-slate-100 text-slate-600">{{ t.type.label }}</span>
+                        <span class="badge {{ t.active ? 'bg-green-100 text-green-700' : 'bg-zinc-200 text-zinc-600' }}">{{ t.active ? 'aktiv' : 'inaktiv' }}</span>
+                    </div>
+                </div>
+                <div class="flex gap-1.5">
+                    <a href="{{ path('app_template_edit', {id: t.id}) }}" class="btn btn-secondary btn-sm">Bearbeiten</a>
+                    <form method="post" action="{{ path('app_template_delete', {id: t.id}) }}" onsubmit="return confirm('Vorlage löschen?')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ t.id) }}">
+                        <button class="btn btn-danger btn-sm">Löschen</button>
+                    </form>
+                </div>
+            </div>
+            <div class="text-sm"><strong>Betreff:</strong> {{ t.subject }}</div>
+            <div class="mt-2 line-clamp-5 whitespace-pre-line text-sm text-slate-600">{{ t.body }}</div>
+            <div class="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                {% if s %}
+                    Gesendet: <strong>{{ s.sent }}</strong> · Antworten: <strong>{{ s.replied }}</strong> ({{ s.replyRate }} %) · Positiv: <strong>{{ s.engaged }}</strong> ({{ s.engagedRate }} %)
+                {% else %}
+                    Noch keine Auswertung (noch nicht gesendet).
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="card text-sm text-slate-500 lg:col-span-2">Noch keine Vorlagen. Lege eine an oder führe <code>php bin/console app:seed</code> aus.</div>
+    {% endfor %}
+</div>
+{% endblock %}
