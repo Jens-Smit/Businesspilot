@@ -8,6 +8,7 @@ use App\Enum\MailDirection;
 use App\Enum\MailStatus;
 use App\Enum\MailType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use SortDirection;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<EmailMessage> */
@@ -25,11 +26,11 @@ class EmailMessageRepository extends ServiceEntityRepository
 
         return match ($box) {
             'drafts' => $qb->andWhere('m.status = :s')->setParameter('s', MailStatus::Draft->value)
-                ->orderBy('m.createdAt', 'DESC')->getQuery()->getResult(),
+                ->orderBy('m.createdAt', SortDirection::Descending)->getQuery()->getResult(),
             'sent' => $qb->andWhere('m.status = :s')->setParameter('s', MailStatus::Sent->value)
-                ->orderBy('m.sentAt', 'DESC')->getQuery()->getResult(),
+                ->orderBy('m.sentAt', SortDirection::Descending)->getQuery()->getResult(),
             default => $qb->andWhere('m.direction = :d')->setParameter('d', MailDirection::Inbound->value)
-                ->orderBy('m.receivedAt', 'DESC')->getQuery()->getResult(),
+                ->orderBy('m.receivedAt', SortDirection::Descending)->getQuery()->getResult(),
         };
     }
 
@@ -92,7 +93,7 @@ class EmailMessageRepository extends ServiceEntityRepository
             ->andWhere('m.type IN (:types)')->setParameter('types', [MailType::Acquisition->value, MailType::FollowUp->value])
             ->andWhere('m.customer IS NOT NULL')
             ->andWhere('m.sentAt IS NOT NULL')
-            ->orderBy('m.sentAt', 'ASC')
+            ->orderBy('m.sentAt', SortDirection::Ascending)
             ->getQuery()->getResult();
     }
 
@@ -111,7 +112,7 @@ class EmailMessageRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->leftJoin('m.customer', 'c')->addSelect('c')
             ->andWhere('m.direction = :d')->setParameter('d', MailDirection::Inbound->value)
-            ->orderBy('m.receivedAt', 'DESC')
+            ->orderBy('m.receivedAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()->getResult();
     }
@@ -122,7 +123,7 @@ class EmailMessageRepository extends ServiceEntityRepository
         $rows = $this->createQueryBuilder('m')
             ->andWhere('m.customer = :c')->setParameter('c', $customer)
             ->andWhere('m.status != :draft')->setParameter('draft', MailStatus::Draft->value)
-            ->orderBy('m.createdAt', 'DESC')
+            ->orderBy('m.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()->getResult();
 
