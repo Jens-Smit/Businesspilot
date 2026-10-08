@@ -8,7 +8,6 @@ use App\Enum\LeadStatus;
 use App\Enum\MailStatus;
 use App\Enum\MailType;
 use App\Enum\Sentiment;
-use App\Repository\EmailMessageRepository;
 use App\Service\Lead\LeadScorer;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,7 +36,6 @@ TXT;
         #[Autowire(service: 'ai.agent.analyst')]
         private readonly AgentInterface $agent,
         private readonly EmailGenerator $generator,
-        private readonly EmailMessageRepository $mails,
         private readonly LeadScorer $scorer,
         private readonly EntityManagerInterface $em,
         private readonly LoggerInterface $logger,

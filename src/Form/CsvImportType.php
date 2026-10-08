@@ -20,9 +20,11 @@ final class CsvImportType extends AbstractType
                     new NotBlank(message: 'Bitte eine CSV-Datei auswählen.'),
                     new File(
                         maxSize: '5M',
-                        extensions: ['csv', 'txt'],
+                        extensions: [
+                            'csv' => ['text/csv', 'application/csv', 'text/x-comma-separated-values', 'text/x-csv', 'text/plain'],
+                            'txt' => ['text/plain', 'text/csv'],
+                        ],
                         extensionsMessage: 'Nur .csv oder .txt erlaubt.',
-                        mimeTypes: ['text/csv', 'application/csv', 'text/x-comma-separated-values', 'text/x-csv', 'text/plain'],
                         mimeTypesMessage: 'Die Datei muss eine CSV-Datei sein.',
                     ),
                 ],

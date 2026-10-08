@@ -34,8 +34,8 @@ final class CampaignStats
             $out[$key]['engaged'] += $row['engaged'] ? 1 : 0;
         }
         foreach ($out as &$s) {
-            $s['replyRate'] = $s['sent'] > 0 ? round($s['replied'] / $s['sent'] * 100, 1) : 0.0;
-            $s['engagedRate'] = $s['sent'] > 0 ? round($s['engaged'] / $s['sent'] * 100, 1) : 0.0;
+            $s['replyRate'] = round($s['replied'] / $s['sent'] * 100, 1);
+            $s['engagedRate'] = round($s['engaged'] / $s['sent'] * 100, 1);
         }
         unset($s);
         uasort($out, static fn (array $a, array $b): int => $b['engagedRate'] <=> $a['engagedRate'] ?: $b['sent'] <=> $a['sent']);

@@ -10,6 +10,7 @@ use App\Enum\MailType;
 use App\Form\MailDraftType;
 use App\Repository\CustomerRepository;
 use App\Repository\EmailMessageRepository;
+use App\Service\Ai\DraftCorrector;
 use App\Service\Ai\EmailGenerator;
 use App\Service\Mail\EmailSender;
 use App\Service\Mail\MailSync;
@@ -147,7 +148,7 @@ final class MailController extends AbstractController
         }
 
         try {
-            if ('ai' === $request->request->get('mode') && $mail->customer) {
+            if ('ai' === $request->request->get('mode')) {
                 set_time_limit(120);
                 $draft = $generator->generateReply($mail);
             } else {
@@ -170,5 +171,25 @@ final class MailController extends AbstractController
 
             return $this->redirectToRoute('app_mail_show', ['id' => $mail->id]);
         }
+    }
+    #[Route('/{id}/ai-correct', name: 'app_mail_ai_correct', requirements: ['id' => '\\d+'], methods: ['POST'])]
+    public function aiCorrect(EmailMessage $mail, Request $request, EntityManagerInterface $em, DraftCorrector $corrector): Response
+    {
+        if (!$mail->isDraft()) {
+            $this->addFlash('error', 'Nur Entw\u00fcrfe k\u00f6nnen korrigiert werden.');
+            return $this->redirectToRoute('app_mail_show', ['id' => $mail->id]);
+        }
+        if (!$this->isCsrfTokenValid('ai_correct'.$mail->id, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        try {
+            set_time_limit(120);
+            $corrector->correct($mail);
+            $em->flush();
+            $this->addFlash('success', 'Entwurf wurde von der KI korrigiert.');
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'KI-Korrektur fehlgeschlagen: '.$e->getMessage());
+        }
+        return $this->redirectToRoute('app_mail_edit', ['id' => $mail->id]);
     }
 }

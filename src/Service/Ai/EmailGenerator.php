@@ -80,15 +80,18 @@ TXT;
     /** Antwort-Entwurf auf eine eingegangene Kunden-Mail */
     public function generateReply(EmailMessage $inbound): EmailMessage
     {
-        $customer = $inbound->customer ?? throw new \LogicException('Antwort-Entwurf benötigt einen Kunden.');
+        $customer = $inbound->customer;
 
         $thread = '';
-        foreach ($this->mails->findThread($customer, 6) as $m) {
-            $thread .= ($m->isInbound() ? '[KUNDE]' : '[WIR]').' '.$m->date()->format('d.m.Y').' – Betreff: '.$m->subject."\n"
-                .mb_substr($m->body, 0, 1500)."\n---\n";
+        if ($customer) {
+            foreach ($this->mails->findThread($customer, 6) as $m) {
+                $thread .= ($m->isInbound() ? '[KUNDE]' : '[WIR]').' '.$m->date()->format('d.m.Y').' – Betreff: '.$m->subject."\n"
+                    .mb_substr($m->body, 0, 1500)."\n---\n";
+            }
         }
-
-        $user = "KUNDENDATEN:\n".$this->customerBlock($customer)
+        $user = (null === $customer
+            ? "KUNDENDATEN:\n(keine Kundendaten – nutze nur die vorliegende Mail als Kontext)"
+            : "KUNDENDATEN:\n".$this->customerBlock($customer))
             ."\n\nPRODUKTWISSEN:\n".$this->pinnedKnowledge()
             ."\n\nBISHERIGER VERLAUF (älteste zuerst):\n".$thread
             ."\n\nAUFGABE: Schreibe eine passende Antwort auf die letzte Kunden-Nachricht. Beantworte Fragen konkret und ehrlich. "
@@ -105,7 +108,7 @@ TXT;
         $mail->type = MailType::Reply;
         $mail->subject = preg_match('/^(re|aw):/i', $inbound->subject) ? $inbound->subject : 'Re: '.$inbound->subject;
         $mail->body = $this->finalize((string) ($data['body'] ?? ''));
-        $mail->toAddress = $inbound->fromAddress ?? $customer->contactEmail;
+        $mail->toAddress = $inbound->fromAddress ?? $customer?->contactEmail;
         $mail->inReplyTo = $inbound->messageId;
         $mail->aiGenerated = true;
         $mail->variant = 'Antwort-Entwurf';
@@ -152,7 +155,7 @@ TXT;
         $mail->subject = mb_substr($subject, 0, 200);
         $mail->body = $this->finalize($body);
         $mail->toAddress = $customer->contactEmail;
-        $mail->variant = $template?->name ?? 'ohne Vorlage';
+        $mail->variant = $template->name ?? 'ohne Vorlage';
         $mail->followUpNumber = $followUpNumber;
         $mail->aiGenerated = true;
 
