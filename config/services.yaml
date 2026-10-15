@@ -10,7 +10,7 @@ parameters:
     # Workflow
     app.daily_new_limit: 10        # neue Akquise-Entwürfe pro Tag
     app.followup_delay_days: 4     # Nachfassen frühestens X Tage nach letztem Kontakt
-    app.followup_max: 2            # maximal X Nachfass-Mails pro Kunde
+    app.followup_max: 2           # maximal X Nachfass-Mails pro Kunde
 
 services:
     _defaults:
@@ -24,3 +24,9 @@ services:
             - '../src/Entity/'
             - '../src/Enum/'
             - '../src/Kernel.php'
+
+    App\Service\LinkedIn\LinkedInClient:
+        arguments:
+            $clientId: '%env(default::LINKEDIN_CLIENT_ID)%'
+            $clientSecret: '%env(default::LINKEDIN_CLIENT_SECRET)%'
+            $apiVersion: '%env(default:202606:LINKEDIN_API_VERSION)%'
