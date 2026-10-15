@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}LinkedIn{% endblock %}
+
+{% block body %}
+    <h1 class="mb-6 text-2xl font-bold text-slate-900">🔗 LinkedIn</h1>
+
+    {% if not account %}
+        <div class="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <p class="mb-4 text-slate-600">Verbinde dein LinkedIn-Profil, um Beiträge zu veröffentlichen, Kommentare zu beantworten, Kontakte anzuschreiben und Kontaktanfragen zu versenden.</p>
+            <a href="{{ path('app_linkedin_connect') }}"
+               class="inline-flex items-center gap-2 rounded-lg bg-[#0a66c2] px-5 py-2.5 font-semibold text-white transition hover:bg-[#004182]">
+                Mit LinkedIn verbinden
+            </a>
+            <p class="mt-4 text-xs text-slate-400">Du wirst zu LinkedIn weitergeleitet und musst die Berechtigungen bestätigen.</p>
+        </div>
+    {% else %}
+        <div class="mb-6 grid gap-4 md:grid-cols-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2">
+                <p class="text-lg font-semibold text-slate-900">{{ account.name }}</p>
+                {% if account.headline %}<p class="text-sm text-slate-500">{{ account.headline }}</p>{% endif %}
+                <p class="mt-2 text-xs text-slate-400">Verbunden seit {{ account.createdAt|date('d.m.Y H:i') }} · Token gültig bis {{ account.expiresAt ? account.expiresAt|date('d.m.Y H:i') : 'unbekannt' }}</p>
+                <form method="post" action="{{ path('app_linkedin_disconnect') }}" class="mt-4"
+                      onsubmit="return confirm('Verbindung wirklich trennen? Beiträge und Verläufe werden gelöscht.');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('linkedin_disconnect') }}">
+                    <button class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">Verbindung trennen</button>
+                </form>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="mb-3 font-semibold text-slate-700">Schnellzugriff</p>
+                <div class="space-y-2 text-sm">
+                    <a href="{{ path('app_linkedin_post_new') }}" class="block rounded-lg bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700">Beitrag verfassen</a>
+                    <a href="{{ path('app_linkedin_messages') }}" class="block rounded-lg bg-slate-100 px-3 py-2 font-medium text-slate-700 hover:bg-slate-200">Nachrichten</a>
+                    <a href="{{ path('app_linkedin_invitations') }}" class="block rounded-lg bg-slate-100 px-3 py-2 font-medium text-slate-700 hover:bg-slate-200">Kontaktanfragen</a>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="mb-3 font-semibold text-slate-700">Letzte Beiträge</h2>
+        <div class="space-y-3">
+            {% for post in posts %}
+                <a href="{{ path('app_linkedin_post_show', {id: post.id}) }}" class="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-indigo-300">
+                    <p class="mb-1 text-sm text-slate-600">{{ post.content|u.truncate(140, '…') }}</p>
+                    <p class="text-xs text-slate-400">
+                        {{ post.published ? '✅ Veröffentlicht' : '❌ Fehler: ' ~ post.error|default('') }} ·
+                        {{ post.postedAt ? post.postedAt|date('d.m.Y H:i') : post.createdAt|date('d.m.Y H:i') }} ·
+                        {{ post.comments|length }} Kommentare
+                    </p>
+                </a>
+            {% else %}
+                <p class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Noch keine Beiträge.</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}
