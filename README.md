@@ -1,141 +1,50 @@
-# LeadPilot – lokales KI-Kundenmanagement (Symfony 7.4 · PHP 8.4 · Symfony AI 0.14 · Mistral)
-
-## Was das System macht
-
-| Bereich | Funktion |
-|---|---|
-| Kunden | Anlegen/Bearbeiten/Löschen mit Unternehmen, Adresse, Mitarbeiter, Sitzplätze, Beschreibung, Digitalisierungsquote, Lead-Bewertung, Status u. v. m.; **CSV-Import** (Trennzeichen & Encoding werden erkannt, Dubletten-Erkennung, Fehlerbericht) |
-| Mails | IMAP-Abruf (nur lesen), Posteingang / Entwürfe / Gesendet, Entwürfe bearbeiten, löschen, **senden nur per Klick des Users** (POST + CSRF) |
-| KI (Mistral Small) | Individuelle Akquise-, Nachfass- und Antwort-**Entwürfe** aus Vorlagen + Kundendaten + Produktwissen |
-| Automatik | **06:00 Uhr**: 10 neue Akquise-Entwürfe + fällige Nachfass-Entwürfe. 05:30: KI-Auswertung. Alle 10 Min.: Mails abrufen & Antworten klassifizieren |
-| Lead-Management | Status wird bei Antworten automatisch angepasst (Interesse, Absage, Abmeldung → Opt-out), Score-Berechnung, Dashboard |
-| Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
-| Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
-
-**Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Die einzige Stelle, die mailt, ist
-`App\Service\Mail\EmailSender`, aufgerufen von `MailController::send()` (POST + CSRF-Token).
 
 ---
 
-## 1. Voraussetzungen
+## 10. LinkedIn-Integration
 
-* PHP **8.4** mit: `ctype iconv mbstring intl openssl fileinfo xml dom libxml curl pdo_sqlite sqlite3`
-  (**ext-imap wird nicht benötigt** – es wurde aus PHP 8.4 entfernt; wir nutzen `webklex/php-imap`)
-* Composer 2, [Symfony CLI](https://symfony.com/download) (empfohlen)
-* Mistral API-Key (https://console.mistral.ai)
-* Optional zum gefahrlosen Testen des Versands: [Mailpit](https://mailpit.axllent.org) (fängt Mails lokal ab)
+**Funktionen:** OAuth-Verbindung mit dem eigenen LinkedIn-Profil, Beiträge verfassen und veröffentlichen,
+Beitragskommentare abrufen und beantworten, Kontakte (1st-degree) direkt anschreiben, Kontaktanfragen versenden.
+Wie beim E-Mail-Versand gilt: jede schreibende Aktion läuft bewusst über POST + CSRF-Token durch einen Klick des Users.
 
-## 2. Projekt anlegen & Pakete installieren
+### Einrichtung
 
-```bash
-composer create-project symfony/skeleton:"7.4.*" leadpilot
-cd leadpilot
-
-composer require symfony/orm-pack symfony/twig-bundle symfony/form symfony/validator \
-    symfony/security-csrf symfony/mailer symfony/messenger symfony/scheduler \
-    symfony/asset symfony/asset-mapper symfony/http-client symfony/monolog-bundle \
-    symfonycasts/tailwind-bundle webklex/php-imap
-
-composer require symfony/ai-bundle:^0.14 symfony/ai-agent symfony/ai-mistral-platform
-```
-
-*Bei Rückfragen zu Flex-Rezepten „y“ wählen; bei der Frage nach Docker-Konfiguration „n“.*
-Falls Composer `^0.14` für ein Paket nicht auflösen kann, lass bei `symfony/ai-agent` und `symfony/ai-mistral-platform`
-die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf `0.14.x` steht
-(`composer show symfony/ai-bundle`).
-
-## 3. Dateien einfügen (WICHTIG: erst NACH Schritt 2, damit Rezept-Dateien überschrieben werden)
-
-Entpacke das ZIP und kopiere den Inhalt von `leadpilot/` in dein Projekt – gleiche Ordnerstruktur, vorhandene Dateien überschreiben:
-
-| Aus dem ZIP | Ziel im Projekt |
-|---|---|
-| `src/**` (Entity, Enum, Repository, Controller, Form, Command, Twig, Service, Kernel.php) | `src/` |
-| `templates/**` | `templates/` (überschreibt `base.html.twig`) |
-| `assets/styles/app.css`, `assets/app.js` | `assets/` |
-| `config/services.yaml` | `config/services.yaml` (überschreiben) |
-| `config/packages/ai.yaml, framework.yaml, messenger.yaml, twig.yaml` | `config/packages/` (überschreiben) |
-| `.symfony.local.yaml` | Projektwurzel |
-| Inhalt von `env.append.txt` | ans Ende von **`.env.local`** (neu anlegen) |
-
-## 4. Konfiguration (`.env.local`)
+1. LinkedIn-App anlegen: <https://www.linkedin.com/developers/apps> – Produkt „Share on LinkedIn“ hinzufügen
+   (liefert die Scopes `openid profile w_member_social r_member_social`).
+2. In der App unter „Auth“ die Redirect-URL hinterlegen (z. B. `https://deine-domain.de/linkedin/callback`,
+   lokal wird auch `http://localhost:8000/linkedin/callback` akzeptiert).
+3. Credentials in `.env.local` eintragen:
 
 ```dotenv
-MISTRAL_API_KEY=dein-key
-MAIL_FROM_ADDRESS=vertrieb@deine-domain.de
-MAIL_FROM_NAME="Dein Name"
-MAIL_SIGNATURE="Dein Name\nFirma GmbH\nTel. ...\nWenn Sie keine weiteren Nachrichten wünschen, antworten Sie mit „Abmelden“."
-PRODUCT_NAME="DeinSaaS"
-
-# Versand (SMTP) – zum Testen Mailpit:
-MAILER_DSN=smtp://127.0.0.1:1025
-# produktiv z. B.: MAILER_DSN="smtp://benutzer:passwort@smtp.provider.de:587"
-
-# Empfang (IMAP) – Sonderzeichen im Passwort in einfache Anführungszeichen setzen
-IMAP_HOST=imap.provider.de
-IMAP_PORT=993
-IMAP_ENCRYPTION=ssl
-IMAP_USERNAME=vertrieb@deine-domain.de
-IMAP_PASSWORD='geheim'
-IMAP_VALIDATE_CERT=true
+LINKEDIN_CLIENT_ID=deine-client-id
+LINKEDIN_CLIENT_SECRET=dein-client-secret
+LINKEDIN_API_VERSION=202606
 ```
 
-Bei Gmail/Outlook/GMX: App-Passwort bzw. IMAP/SMTP-Zugang im Postfach aktivieren.
-Parameter wie Tageslimit (10), Nachfass-Abstand (4 Tage), max. Nachfass-Mails (2) stehen in `config/services.yaml`.
+4. Migration ausführen: `php bin/console doctrine:migrations:migrate -n`
+   (die Migration `Version20261016100000` liegt bei; alternativ `doctrine:migrations:diff`).
+5. Menü „LinkedIn“ → **Mit LinkedIn verbinden** → Berechtigungen bestätigen → fertig.
 
-## 5. Datenbank (SQLite, keine Installation nötig)
+### Wie die Berechtigungen funktionieren
 
-```bash
-php bin/console doctrine:migrations:diff
-php bin/console doctrine:migrations:migrate -n
-php bin/console app:seed          # Beispiel-Vorlagen + Produktwissen-Eintrag (danach im Frontend anpassen)
-```
+| Scope | Funktion | Verfügbarkeit |
+|---|---|---|
+| `openid, profile` | Profilname, E-Mail des verbundenen Nutzers | sofort |
+| `w_member_social` | Beiträge veröffentlichen, auf Kommentare antworten | sofort (Produkt „Share on LinkedIn“) |
+| `r_member_social` | Kommentare zu eigenen Beiträgen abrufen | sofort |
+| `rw_messages` | Nachrichten lesen/schreiben, Kontaktanfragen versenden | **benötigt LinkedIn-Produktzugang (Developer Enterprise)** – muss beantragt werden |
 
-## 6. Tailwind bauen & starten
+**Wichtig:** Das Messaging- und Invitations-API (`rw_messages`) ist von LinkedIn nur nach Beantragung und Prüfung
+zugänglich. Ohne Freigabe meldet die API bei diesen Funktionen einen 403-Fehler – die App zeigt diesen Fehler dann
+als Flash-Meldung an. Beiträge veröffentlichen und Kommentare beantworten funktionieren dagegen ohne Sonderfreigabe.
 
-```bash
-php bin/console tailwind:build          # einmalig
-symfony server:start                    # startet Webserver + Tailwind-Watcher + Scheduler (Worker aus .symfony.local.yaml)
-```
+### Token-Laufzeiten
 
-Ohne Symfony CLI in drei Terminals:
+Access-Token: 60 Tage (wird ab 24 h vor Ablauf automatisch per Refresh-Token erneuert, solange die App genutzt wird).
+Refresh-Token: 200 Tage – danach muss einmal neu verbunden werden (Klick auf „Mit LinkedIn verbinden“).
 
-```bash
-php -S 127.0.0.1:8000 -t public
-php bin/console tailwind:build --watch
-php bin/console messenger:consume scheduler_default -vv
-```
+### Rechtliches
 
-Öffnen: http://127.0.0.1:8000 (nur auf 127.0.0.1 binden – die App hat bewusst keinen Login, da rein lokal).
-
-## 7. Erste Schritte
-
-1. **Produktwissen** pflegen (Menü „Produktwissen“, Eintrag „angeheftet“ lassen).
-2. **Vorlagen** prüfen/anpassen.
-3. **Kunden → CSV-Import** (Beispiel-CSV zum Download auf der Import-Seite).
-4. Dashboard → **„Entwürfe jetzt vorbereiten“** (oder warten bis 06:00) → **Entwürfe** prüfen → **„Jetzt senden“**.
-5. Antworten: automatisch alle 10 Min. oder **„Mails abrufen“**. Status, Zusammenfassung und Antwort-Entwurf entstehen automatisch.
-
-## 8. Nützliche Befehle
-
-```bash
-php bin/console app:daily-prepare [--limit=10] [--force]   # Entwürfe manuell vorbereiten
-php bin/console app:mail:fetch                              # IMAP abrufen + Antworten verarbeiten
-php bin/console app:ai:optimize                             # KI-Auswertung (ab 10 gesendeten Mails)
-php bin/console ai:agent:call mailer                        # Agent im Terminal testen
-php bin/console debug:scheduler                             # geplante Aufgaben anzeigen
-```
-
-**Hinweis Scheduler:** Er läuft nur, solange der Worker läuft (also Rechner an). Verpasste Läufe werden nicht nachgeholt –
-dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugung, du kannst zusätzlich auch einen Betriebssystem-Cron
-`0 6 * * * cd /pfad/leadpilot && php bin/console app:daily-prepare` einrichten.
-
-## 9. Hinweise
-
-* **Rechtliches (Deutschland):** E-Mail-Werbung an Gewerbetreibende ist nach § 7 UWG ohne (mutmaßliche) Einwilligung heikel;
-  Kaltakquise per E-Mail ist in der Regel unzulässig. Prüfe deinen Anwendungsfall (ggf. Rechtsberatung). Die App respektiert Opt-outs
-  (Abmeldungen werden von der KI erkannt, der Kunde bekommt keine Entwürfe mehr, Senden wird blockiert).
-* **DSGVO:** Kundendaten werden zur Erstellung der Entwürfe an Mistral (EU-Anbieter) übermittelt.
-* **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – zwei Agents (`mailer` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
-* **Fehlersuche:** `var/log/dev.log`; Fehler bei KI-Aufrufen erscheinen als Flash-Meldung. Mistral-Rate-Limits werden durch Pausen/Retry abgefedert.
-* Kein Login: Wenn du den Rechner teilst, ergänze `symfony/security-bundle` mit einem einfachen Formular-Login.
+Kontaktanfragen und Nachrichten an Personen ohne bestehende Beziehung sind datenschutzrechtlich heikel
+(UWG/DSGVO). Die App speichert Token und Verläufe lokal in deiner eigenen Datenbank; ein Disconnect löscht
+Konto, Tokens und alle gespeicherten LinkedIn-Daten.
