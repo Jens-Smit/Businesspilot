@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}LinkedIn-Nachrichten{% endblock %}
+
+{% block body %}
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-900">Nachrichten</h1>
+        {% if account %}
+            <form method="post" action="{{ path('app_linkedin_messages_sync') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('li_sync_messages') }}">
+                <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Konversationen abrufen</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if not account %}
+        <p class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Bitte zuerst unter <a href="{{ path('app_linkedin_index') }}" class="text-indigo-600 hover:underline">LinkedIn</a> verbinden.</p>
+    {% else %}
+        <div class="grid gap-4 lg:grid-cols-3">
+            <div class="space-y-2 lg:col-span-1">
+                {% for c in conversations %}
+                    <a href="{{ path('app_linkedin_messages', {c: c.key}) }}"
+                       class="block rounded-lg border p-3 text-sm {{ c.key == active ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200 bg-white hover:border-indigo-300' }}">
+                        <p class="font-semibold text-slate-800">{{ c.name ?: c.urn|default('Unbekannter Kontakt') }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ c.last.content|u.truncate(60, '…') }}</p>
+                        <p class="text-xs text-slate-400">{{ c.count }} Nachrichten · {{ c.last.createdAt|date('d.m.Y H:i') }}</p>
+                    </a>
+                {% else %}
+                    <p class="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">Noch keine Konversationen. Nutze „Konversationen abrufen“.</p>
+                {% endfor %}
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="mb-4 max-h-96 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4">
+                    {% for m in thread %}
+                        <div class="{{ m.direction.value == 'outbound' ? 'text-right' : 'text-left' }}">
+                            <div class="inline-block max-w-[80%] rounded-lg px-3 py-2 text-sm {{ m.direction.value == 'outbound' ? 'bg-indigo-100 text-indigo-900' : 'bg-slate-100 text-slate-800' }}">
+                                {{ m.content|nl2br }}
+                            </div>
+                            <p class="mt-0.5 text-xs text-slate-400">{{ m.direction.label }} · {{ m.createdAt|date('d.m.Y H:i') }}</p>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-sm text-slate-400">Keine Nachrichten ausgewählt.</p>
+                    {% endfor %}
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p class="mb-3 font-semibold text-slate-700">Kontakt anschreiben</p>
+                    <form method="post" action="{{ path('app_linkedin_message_send') }}" class="space-y-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('li_send_message') }}">
+                        <input type="text" name="participantUrn" required placeholder="urn:li:person:XXXX (nur direkte Kontakte)"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <input type="text" name="participantName" placeholder="Kontaktname (optional)"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <textarea name="content" rows="4" required placeholder="Deine Nachricht…"
+                                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                        <button class="rounded-lg bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700">Senden</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
