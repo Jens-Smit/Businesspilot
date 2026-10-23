@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+{% block title %}Issue-Entwurf bearbeiten{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex items-center justify-between">
+    <h1 class="text-2xl font-bold">Issue-Entwurf bearbeiten</h1>
+    <a href="{{ path('app_support_ticket_show', {id: draft.ticket.id}) }}" class="btn btn-secondary">Abbrechen</a>
+</div>
+
+<p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    Auf GitHub angelegt wird dieses Issue ausschließlich nach deiner Freigabe im Ticket (POST + CSRF-Token).
+</p>
+
+<div class="card">
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="btn btn-primary">Entwurf speichern</button>
+    {{ form_end(form, {render_rest: false}) }}
+</div>
+{% endblock %}
