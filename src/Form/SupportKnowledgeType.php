@@ -21,7 +21,7 @@ final class SupportKnowledgeType extends AbstractType
             ->add('pinned', CheckboxType::class, [
                 'label' => 'Immer an die KI mitgeben (angeheftet)',
                 'required' => false,
-                'help' => 'Nicht angeheftete Eintraege ruft die KI bei Bedarf selbst ueber das Tool "support_knowledge" ab.',
+                'help' => 'Nicht angeheftete Einträge ruft die KI bei Bedarf selbst über das Tool "support_knowledge" ab.',
             ]);
     }
 
