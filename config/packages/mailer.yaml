@@ -1,3 +1,7 @@
+# Zwei getrennte Mailer-Transports: Vertrieb (Standard) und Support.
+# 'main' ist der erste Eintrag und damit der Standard-Mailer (MailerInterface).
 framework:
     mailer:
-        dsn: '%env(MAILER_DSN)%'
+        transports:
+            main: '%env(MAILER_DSN)%'
+            support: '%env(SUPPORT_MAILER_DSN)%'

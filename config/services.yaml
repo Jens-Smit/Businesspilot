@@ -7,6 +7,19 @@ parameters:
     app.mail_signature: '%env(MAIL_SIGNATURE)%'
     app.product_name: '%env(PRODUCT_NAME)%'
 
+    # Support Pilot (eigenes Postfach, getrennt vom Vertrieb)
+    app.support_mail_from: '%env(SUPPORT_MAIL_FROM_ADDRESS)%'
+    app.support_mail_from_name: '%env(SUPPORT_MAIL_FROM_NAME)%'
+    app.support_signature: '%env(SUPPORT_SIGNATURE)%'
+    app.support_default_assignee: '%env(SUPPORT_DEFAULT_ASSIGNEE)%'
+
+    # GitHub-Issues aus dem Support (Erstellung nur nach Freigabe im Support-Dashboard)
+    app.github_token: '%env(GITHUB_TOKEN)%'
+    app.github_issue_repo: '%env(GITHUB_ISSUE_REPO)%'
+
+    # GastroOS-Hilfe (help-content.json aus dem GastroOS_help-Repository)
+    app.help_content_url: '%env(HELP_CONTENT_URL)%'
+
     # Workflow
     app.daily_new_limit: 10        # neue Akquise-Entwürfe pro Tag
     app.followup_delay_days: 4     # Nachfassen frühestens X Tage nach letztem Kontakt
