@@ -1,0 +1,131 @@
+{% extends 'base.html.twig' %}
+{% block title %}Ticket #{{ ticket.id }}{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+        <a href="{{ path('app_support_ticket_index') }}" class="text-sm text-indigo-600 hover:underline">← Alle Tickets</a>
+        <h1 class="mt-1 text-2xl font-bold">{{ ticket.subject }}</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <span class="badge {{ ticket.status.badge }}">{{ ticket.status.label }}</span>
+            <span class="badge {{ ticket.priority.badge }}">{{ ticket.priority.label }}</span>
+            <span>#{{ ticket.id }} · {{ ticket.requester }}</span>
+        </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ path('app_support_ticket_edit', {id: ticket.id}) }}" class="btn btn-secondary">Ticket bearbeiten</a>
+        <form method="post" action="{{ path('app_support_ticket_triage', {id: ticket.id}) }}" onsubmit="return confirm('KI-Analyse jetzt ausführen? Es werden nur Entwürfe erzeugt – gesendet wird nichts.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('support_triage' ~ ticket.id) }}">
+            <button class="btn btn-primary">🤖 KI-Analyse</button>
+        </form>
+    </div>
+</div>
+
+{# Stammdaten + KI-Analyse #}
+<div class="card">
+    <div class="grid gap-4 md:grid-cols-3">
+        <div>
+            <div class="card-title">Anfragesteller</div>
+            <p class="text-sm">{{ ticket.requester }}</p>
+            {% if ticket.customer %}
+                <a href="{{ path('app_customer_show', {id: ticket.customer.id}) }}" class="text-sm text-indigo-600 hover:underline">Bekannter Kunde: {{ ticket.customer.company }}</a>
+            {% endif %}
+        </div>
+        <div>
+            <div class="card-title">Zuweisung</div>
+            <p class="text-sm">{{ ticket.assignee ?: '–' }}</p>
+            <p class="mt-1 text-xs text-slate-500">Status {{ ticket.status.label }} · Priorität {{ ticket.priority.label }}</p>
+        </div>
+        <div>
+            <div class="card-title">Zeiten</div>
+            <p class="text-xs text-slate-500">Erstellt: {{ ticket.createdAt|date('d.m.Y H:i') }}<br>Aktualisiert: {{ ticket.updatedAt|date('d.m.Y H:i') }}{% if ticket.closedAt %}<br>Geschlossen: {{ ticket.closedAt|date('d.m.Y H:i') }}{% endif %}</p>
+        </div>
+    </div>
+    {% if ticket.aiCategory or ticket.aiSummary %}
+        <div class="mt-4 rounded-lg border border-violet-200 bg-violet-50 p-4">
+            <div class="text-sm font-semibold text-violet-900">🤖 KI-Analyse{% if ticket.aiCategory %} · {{ ticket.aiCategory }}{% endif %}</div>
+            {% if ticket.aiSummary %}<p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ ticket.aiSummary }}</p>{% endif %}
+        </div>
+    {% endif %}
+</div>
+
+{# Verlauf #}
+<div class="card mt-6">
+    <div class="card-title">Verlauf</div>
+    <div class="space-y-3">
+        {% for m in messages %}
+            <div class="rounded-lg border p-4 {{ m.isInbound ? 'border-slate-200 bg-white' : 'ml-8 border-indigo-200 bg-indigo-50' }}">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span class="font-medium text-slate-700">{{ m.isInbound ? '📥 ' ~ (m.fromAddress ?? 'Kunde') : '📤 an ' ~ (m.toAddress ?? 'Empfänger') }}</span>
+                    <span class="flex items-center gap-2">
+                        {% if m.aiGenerated %}<span class="badge bg-violet-100 text-violet-700">KI</span>{% endif %}
+                        {% if not m.isInbound %}<span class="badge {{ m.status.badge }}">{{ m.status.label }}</span>{% endif %}
+                        <span>{{ m.createdAt|date('d.m.Y H:i') }}</span>
+                    </span>
+                </div>
+                <div class="whitespace-pre-line text-sm leading-relaxed">{{ m.body }}</div>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">Keine Nachrichten.</p>
+        {% endfor %}
+    </div>
+</div>
+
+{# Antwort-Entwurf zur Freigabe #}
+{% if pendingReply %}
+    <div class="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-semibold text-amber-900">✉️ Antwort-Entwurf (Freigabe erforderlich) – an {{ pendingReply.toAddress }}</div>
+            <span class="badge bg-amber-100 text-amber-800">{{ pendingReply.status.label }}</span>
+        </div>
+        <p class="mb-3 text-xs text-amber-900">Dieser Entwurf wurde noch nicht gesendet. Prüfe und bearbeite ihn und gib ihn anschließend bewusst frei.</p>
+        <div class="mb-3 whitespace-pre-line rounded-lg border border-amber-200 bg-white p-4 text-sm leading-relaxed">{{ pendingReply.body }}</div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ path('app_support_reply_edit', {id: pendingReply.id}) }}" class="btn btn-secondary">Bearbeiten</a>
+            <form method="post" action="{{ path('app_support_reply_send', {id: pendingReply.id}) }}" onsubmit="return confirm('Antwort jetzt freigeben und an {{ pendingReply.toAddress }} senden?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('support_reply_send' ~ pendingReply.id) }}">
+                <button class="btn btn-success">Freigeben &amp; senden</button>
+            </form>
+            <form method="post" action="{{ path('app_support_reply_reject', {id: pendingReply.id}) }}" onsubmit="return confirm('Antwort-Entwurf wirklich ablehnen?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('support_reply_reject' ~ pendingReply.id) }}">
+                <button class="btn btn-danger">Ablehnen</button>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{# GitHub-Issue-Entwürfe #}
+{% if issueDrafts %}
+    <div class="card mt-6">
+        <div class="card-title">GitHub-Issues</div>
+        {% for d in issueDrafts %}
+            <div class="mb-4 rounded-lg border p-4 last:mb-0 {{ d.status.value == 'pending_approval' ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white' }}">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-sm font-semibold">{{ d.title }}</div>
+                    <div class="flex flex-wrap items-center gap-1">
+                        {% if d.issueType %}<span class="badge {{ d.issueType == 'bug' ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700' }}">{{ d.issueType == 'bug' ? 'Fehler' : 'Verbesserung' }}</span>{% endif %}
+                        {% for l in d.labels %}<span class="badge bg-slate-100 text-slate-600">{{ l }}</span>{% endfor %}
+                        <span class="badge {{ d.status.badge }}">{{ d.status.label }}</span>
+                    </div>
+                </div>
+                <div class="mb-3 whitespace-pre-line text-sm leading-relaxed">{{ d.body }}</div>
+                {% if d.status.value == 'pending_approval' %}
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ path('app_support_issue_edit', {id: d.id}) }}" class="btn btn-secondary">Bearbeiten</a>
+                        <form method="post" action="{{ path('app_support_issue_create', {id: d.id}) }}" onsubmit="return confirm('Issue jetzt freigeben und im Ziel-Repository erstellen?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('support_issue_create' ~ d.id) }}">
+                            <button class="btn btn-success">Freigeben &amp; Issue erstellen</button>
+                        </form>
+                        <form method="post" action="{{ path('app_support_issue_reject', {id: d.id}) }}" onsubmit="return confirm('Issue-Entwurf wirklich ablehnen?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('support_issue_reject' ~ d.id) }}">
+                            <button class="btn btn-danger">Ablehnen</button>
+                        </form>
+                    </div>
+                {% elseif d.status.value == 'created' and d.githubUrl %}
+                    <a href="{{ d.githubUrl }}" target="_blank" rel="noopener" class="btn btn-secondary">Issue #{{ d.githubNumber }} auf GitHub öffnen</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}
