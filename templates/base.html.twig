@@ -22,6 +22,8 @@
             {label: 'Posteingang', icon: '📥', url: path('app_mail_index', {box: 'inbox'}), active: route starts with 'app_mail' and box == 'inbox', badge: unread_count()},
             {label: 'Entwürfe', icon: '📝', url: path('app_mail_index', {box: 'drafts'}), active: route starts with 'app_mail' and box == 'drafts', badge: draft_count()},
             {label: 'Gesendet', icon: '📤', url: path('app_mail_index', {box: 'sent'}), active: route starts with 'app_mail' and box == 'sent'},
+            {label: 'Support', icon: '🎧', url: path('app_support_dashboard'), active: route starts with 'app_support' and not (route starts with 'app_support_knowledge'), badge: support_pending_count()},
+            {label: 'Support-Wissen', icon: '📖', url: path('app_support_knowledge_index'), active: route starts with 'app_support_knowledge'},
             {label: 'Vorlagen', icon: '🧩', url: path('app_template_index'), active: route starts with 'app_template'},
             {label: 'Produktwissen', icon: '📚', url: path('app_product_index'), active: route starts with 'app_product'},
         ] %}
