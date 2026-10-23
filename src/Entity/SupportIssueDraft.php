@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Entwurf eines GitHub-Issues aus einer Support-Anfrage.
- * Erstellt wird das Issue ausschliesslich nach Freigabe durch den User im Support-Dashboard.
+ * Erstellt wird das Issue ausschließlich nach Freigabe durch den User im Support-Dashboard.
  */
 #[ORM\Entity(repositoryClass: SupportIssueDraftRepository::class)]
 class SupportIssueDraft

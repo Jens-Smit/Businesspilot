@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Wissensbasis des Support Pilots. Quelle ist primär das GastroOS_help-Repository
- * (help-content.json, per Sync), ergänzt um hier gepflegte Eintraege.
+ * (help-content.json, per Sync), ergänzt um hier gepflegte Einträge.
  */
 #[ORM\Entity(repositoryClass: SupportKnowledgeRepository::class)]
 #[ORM\UniqueConstraint(columns: ['external_id'])]
@@ -34,7 +34,7 @@ class SupportKnowledge
     #[Assert\NotBlank]
     public string $content = '';
 
-    /** Angeheftete Eintraege fliessen immer in jeden KI-Prompt ein */
+    /** Angeheftete Einträge fließen immer in jeden KI-Prompt ein */
     #[ORM\Column(options: ['default' => false])]
     public bool $pinned = false;
 
@@ -42,7 +42,7 @@ class SupportKnowledge
     #[ORM\Column(length: 30, options: ['default' => 'manual'])]
     public string $source = self::SOURCE_MANUAL;
 
-    /** ID aus der Quelle (z. B. Kategorie/Guide aus help-content.json) fuer den Abgleich beim Sync */
+    /** ID aus der Quelle (z. B. Kategorie/Guide aus help-content.json) für den Abgleich beim Sync */
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $externalId = null;
 

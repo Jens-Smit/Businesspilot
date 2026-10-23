@@ -41,7 +41,7 @@ class SupportMessage
     public ?string $fromAddress = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Assert\Email(message: 'Ungueltige Empfaengeradresse.')]
+    #[Assert\Email(message: 'Ungültige Empfängeradresse.')]
     public ?string $toAddress = null;
 
     /** Message-ID ohne spitze Klammern */

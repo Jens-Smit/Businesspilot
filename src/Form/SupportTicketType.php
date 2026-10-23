@@ -17,7 +17,7 @@ final class SupportTicketType extends AbstractType
     {
         $builder
             ->add('status', EnumType::class, ['class' => SupportTicketStatus::class, 'choice_label' => 'label', 'label' => 'Status'])
-            ->add('priority', EnumType::class, ['class' => SupportPriority::class, 'choice_label' => 'label', 'label' => 'Prioritaet'])
+            ->add('priority', EnumType::class, ['class' => SupportPriority::class, 'choice_label' => 'label', 'label' => 'Priorität'])
             ->add('assignee', TextType::class, ['label' => 'Zugewiesen an', 'required' => false, 'empty_data' => '']);
     }
 

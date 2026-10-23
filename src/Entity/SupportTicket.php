@@ -19,7 +19,7 @@ class SupportTicket
     #[ORM\Column]
     public ?int $id = null;
 
-    /** Verknuepfter Kunde aus dem Vertriebs-Stamm (optional) */
+    /** Verknüpfter Kunde aus dem Vertriebs-Stamm (optional) */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public ?Customer $customer = null;
@@ -30,7 +30,7 @@ class SupportTicket
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
-    #[Assert\Email(message: 'Ungueltige Absenderadresse.')]
+    #[Assert\Email(message: 'Ungültige Absenderadresse.')]
     public string $requesterEmail = '';
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -42,7 +42,7 @@ class SupportTicket
     #[ORM\Column(length: 20, enumType: SupportPriority::class)]
     public SupportPriority $priority = SupportPriority::Normal;
 
-    /** Zustaendig fuer die Bearbeitung (freies Textfeld, z. B. Name des Supporters) */
+    /** Zuständig für die Bearbeitung (freies Textfeld, z. B. Name des Supporters) */
     #[ORM\Column(length: 100, nullable: true)]
     public ?string $assignee = null;
 
