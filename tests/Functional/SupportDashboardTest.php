@@ -45,7 +45,7 @@ final class SupportDashboardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Support Pilot');
-        self::assertStringContainsString('Drucker druckt nicht', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Drucker druckt nicht', $crawler->filter('body')->text());
         self::assertGreaterThan(0, $crawler->selectButton('📥 Support-Mails abrufen')->count());
     }
 
@@ -76,9 +76,14 @@ final class SupportDashboardTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $em->clear();
-        $decision = static::getContainer()->get(SupportMessageRepository::class)->find($replyId);
-        self::assertNotNull($decision);
-        self::assertSame(SupportMessageStatus::Rejected, $decision->status);
-        self::assertNotNull($decision->decidedAt);
+        $decision = static::getContainer()->get(SupportMessageRepository::class)
+            ->createQueryBuilder('m')
+            ->where('m.id = :id')
+            ->setParameter('id', $replyId)
+            ->getQuery()
+            ->getResult();
+        self::assertCount(1, $decision);
+        self::assertSame(SupportMessageStatus::Rejected, $decision[0]->status);
+        self::assertNotNull($decision[0]->decidedAt);
     }
 }
