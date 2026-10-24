@@ -11,15 +11,17 @@
 | Lead-Management | Status wird bei Antworten automatisch angepasst (Interesse, Absage, Abmeldung → Opt-out), Score-Berechnung, Dashboard |
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
 | Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
+| Marketing | **Beitragsplan** (KI-Themenvorschläge aus GastroOS + Hilfe-Wissensbasis, per Prompt anpassbar), LinkedIn-Post und Blogpost als **Entwürfe** inkl. je einem generierten Bild, Vorschau mit Ausführungsdatum und KI-Anpassung, **Veröffentlichung nur nach Freigabe** durch den Scheduler (Blog-API auf jenssmit.de, LinkedIn-REST-API) |
 | Support | **Eigenes Support-Postfach** (getrennter IMAP/SMTP-Account), Tickets aus eingehenden Mails, KI-Triage (Kategorie, Priorität, Zusammenfassung), Antwort-**Entwürfe** aus der GastroOS-Hilfe-Wissensbasis, GitHub-Issue-**Entwürfe** bei Fehlern/Verbesserungswünschen; **Versand und Issue-Erstellung nur per Freigabe im Support-Dashboard** (POST + CSRF) |
 | Zugang | **Formular-Login**: Registrierung unter `/register` (nach Erstkontakt über `REGISTRATION_OPEN=0` abschaltbar), Anmeldung unter `/login`, Abmelden über die Seitenleiste; alle Seiten außer Login/Registrierung erfordern eine Anmeldung (CSRF-geschützt, Brute-Force-Drosselung) |
-| Marketing | **Beitragsplan** (KI-Themenvorschläge aus GastroOS + Hilfe-Wissensbasis, per Prompt anpassbar), LinkedIn-Post und Blogpost als **Entwürfe** inkl. je einem generierten Bild, Vorschau mit Ausführungsdatum und KI-Anpassung, **Veröffentlichung nur nach Freigabe** durch den Scheduler (Blog-API auf jenssmit.de, LinkedIn-REST-API) |
 
 **Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Gesendet wird nur über
 `App\Service\Mail\EmailSender` (`MailController::send()`, Vertrieb) bzw. `App\Service\Support\SupportMailSender`
 (`SupportController::replySend()`, Support), GitHub-Issues legt ausschließlich `App\Service\Support\GithubIssueCreator`
 an (`SupportController::issueCreate()`); Marketing-Beiträge veröffentlicht ausschließlich der Scheduler `App\Service\Marketing\MarketingPublisher`
-(`PublishMarketingCommand`, alle 15 Min.) zum freigegebenen Ausführungsdatum – alternativ der Retry-Button im Marketing-Dashboard. Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.---
+(`PublishMarketingCommand`, alle 15 Min.) zum freigegebenen Ausführungsdatum – alternativ der Retry-Button im Marketing-Dashboard. Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.
+
+---
 
 ## 1. Voraussetzungen
 
@@ -45,7 +47,7 @@ composer require symfony/ai-bundle:^0.14 symfony/ai-agent symfony/ai-mistral-pla
 
 *Bei Rückfragen zu Flex-Rezepten „y" wählen; bei der Frage nach Docker-Konfiguration „n".*
 Falls Composer `^0.14` für ein Paket nicht auflösen kann, lass bei `symfony/ai-agent` und `symfony/ai-mistral-platform`
-die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf 0.14.x steht
+die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf `0.14.x` steht
 (`composer show symfony/ai-bundle`).
 
 ## 3. Dateien einfügen (WICHTIG: erst NACH Schritt 2, damit Rezept-Dateien überschrieben werden)
@@ -90,6 +92,7 @@ Parameter wie Tageslimit (10), Nachfass-Abstand (4 Tage), max. Nachfass-Mails (2
 ## 5. Datenbank (SQLite, keine Installation nötig)
 
 ```bash
+php bin/console doctrine:migrations:diff
 php bin/console doctrine:migrations:migrate -n
 php bin/console app:seed          # Beispiel-Vorlagen + Produktwissen-Eintrag (danach im Frontend anpassen)
 ```
