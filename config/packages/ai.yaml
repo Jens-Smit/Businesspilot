@@ -18,3 +18,10 @@ ai:
             platform: 'ai.platform.mistral'
             model: 'mistral-small-latest'
             tools: false
+
+        # Support-Agent: beantwortet Kundenanfragen auf Basis der Support-Wissensbasis (GastroOS-Hilfe)
+        support:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools:
+                - 'App\Service\Ai\Tool\SupportKnowledgeTool'

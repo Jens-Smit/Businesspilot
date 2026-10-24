@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+{% block title %}Support-Tickets{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold">Support-Tickets <span class="text-base font-normal text-slate-400">({{ tickets|length }})</span></h1>
+    <a href="{{ path('app_support_dashboard') }}" class="btn btn-secondary">← Support-Dashboard</a>
+</div>
+
+<div class="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 text-sm">
+    <a href="{{ path('app_support_ticket_index') }}" class="-mb-px whitespace-nowrap border-b-2 px-4 py-2 {{ current is null ? 'border-indigo-600 font-semibold text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800' }}">Alle</a>
+    {% for s in statuses %}
+        <a href="{{ path('app_support_ticket_index', {status: s.value}) }}" class="-mb-px whitespace-nowrap border-b-2 px-4 py-2 {{ current is not null and current.value == s.value ? 'border-indigo-600 font-semibold text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800' }}">{{ s.label }}</a>
+    {% endfor %}
+</div>
+
+<div class="card overflow-x-auto !p-0">
+    <table class="table-base">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>Betreff</th>
+            <th>Anfragesteller</th>
+            <th>Status</th>
+            <th>Priorität</th>
+            <th>Zugewiesen an</th>
+            <th>Aktualisiert</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for t in tickets %}
+            <tr class="cursor-pointer" onclick="window.location='{{ path('app_support_ticket_show', {id: t.id}) }}'">
+                <td class="text-slate-500">#{{ t.id }}</td>
+                <td class="max-w-md truncate"><a href="{{ path('app_support_ticket_show', {id: t.id}) }}" class="hover:underline">{{ t.subject }}</a></td>
+                <td class="max-w-xs truncate">{{ t.requester }}</td>
+                <td><span class="badge {{ t.status.badge }}">{{ t.status.label }}</span></td>
+                <td><span class="badge {{ t.priority.badge }}">{{ t.priority.label }}</span></td>
+                <td>{{ t.assignee ?: '–' }}</td>
+                <td class="whitespace-nowrap text-slate-500">{{ t.updatedAt|date('d.m.Y H:i') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7" class="py-10 text-center text-slate-500">Keine Tickets in dieser Ansicht.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

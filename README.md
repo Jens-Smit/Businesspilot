@@ -11,9 +11,12 @@
 | Lead-Management | Status wird bei Antworten automatisch angepasst (Interesse, Absage, Abmeldung → Opt-out), Score-Berechnung, Dashboard |
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
 | Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
+| Support | **Eigenes Support-Postfach** (getrennter IMAP/SMTP-Account), Tickets aus eingehenden Mails, KI-Triage (Kategorie, Priorität, Zusammenfassung), Antwort-**Entwürfe** aus der GastroOS-Hilfe-Wissensbasis, GitHub-Issue-**Entwürfe** bei Fehlern/Verbesserungswünschen; **Versand und Issue-Erstellung nur per Freigabe im Support-Dashboard** (POST + CSRF) |
 
-**Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Die einzige Stelle, die mailt, ist
-`App\Service\Mail\EmailSender`, aufgerufen von `MailController::send()` (POST + CSRF-Token).
+**Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Gesendet wird nur über
+`App\Service\Mail\EmailSender` (`MailController::send()`, Vertrieb) bzw. `App\Service\Support\SupportMailSender`
+(`SupportController::replySend()`, Support), GitHub-Issues legt ausschließlich `App\Service\Support\GithubIssueCreator`
+an (`SupportController::issueCreate()`). Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.
 
 ---
 
@@ -39,7 +42,7 @@ composer require symfony/orm-pack symfony/twig-bundle symfony/form symfony/valid
 composer require symfony/ai-bundle:^0.14 symfony/ai-agent symfony/ai-mistral-platform
 ```
 
-*Bei Rückfragen zu Flex-Rezepten „y“ wählen; bei der Frage nach Docker-Konfiguration „n“.*
+*Bei Rückfragen zu Flex-Rezepten „y" wählen; bei der Frage nach Docker-Konfiguration „n".*
 Falls Composer `^0.14` für ein Paket nicht auflösen kann, lass bei `symfony/ai-agent` und `symfony/ai-mistral-platform`
 die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf `0.14.x` steht
 (`composer show symfony/ai-bundle`).
@@ -110,11 +113,11 @@ php bin/console messenger:consume scheduler_default -vv
 
 ## 7. Erste Schritte
 
-1. **Produktwissen** pflegen (Menü „Produktwissen“, Eintrag „angeheftet“ lassen).
+1. **Produktwissen** pflegen (Menü „Produktwissen", Eintrag „angeheftet" lassen).
 2. **Vorlagen** prüfen/anpassen.
 3. **Kunden → CSV-Import** (Beispiel-CSV zum Download auf der Import-Seite).
-4. Dashboard → **„Entwürfe jetzt vorbereiten“** (oder warten bis 06:00) → **Entwürfe** prüfen → **„Jetzt senden“**.
-5. Antworten: automatisch alle 10 Min. oder **„Mails abrufen“**. Status, Zusammenfassung und Antwort-Entwurf entstehen automatisch.
+4. Dashboard → **„Entwürfe jetzt vorbereiten"** (oder warten bis 06:00) → **Entwürfe** prüfen → **„Jetzt senden"**.
+5. Antworten: automatisch alle 10 Min. oder **„Mails abrufen"**. Status, Zusammenfassung und Antwort-Entwurf entstehen automatisch.
 
 ## 8. Nützliche Befehle
 
@@ -136,6 +139,66 @@ dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugun
   Kaltakquise per E-Mail ist in der Regel unzulässig. Prüfe deinen Anwendungsfall (ggf. Rechtsberatung). Die App respektiert Opt-outs
   (Abmeldungen werden von der KI erkannt, der Kunde bekommt keine Entwürfe mehr, Senden wird blockiert).
 * **DSGVO:** Kundendaten werden zur Erstellung der Entwürfe an Mistral (EU-Anbieter) übermittelt.
-* **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – zwei Agents (`mailer` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
+* **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – drei Agents (`mailer` und `support` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
 * **Fehlersuche:** `var/log/dev.log`; Fehler bei KI-Aufrufen erscheinen als Flash-Meldung. Mistral-Rate-Limits werden durch Pausen/Retry abgefedert.
 * Kein Login: Wenn du den Rechner teilst, ergänze `symfony/security-bundle` mit einem einfachen Formular-Login.
+
+## 10. Support Pilot
+
+Der Support Pilot bearbeitet Kundenanfragen aus einem **eigenen Support-Postfach** (völlig getrennt vom Vertriebs-Postfach):
+
+1. **Empfang:** `app:support:mail:fetch` (Scheduler: alle 10 Min. oder Button im Support-Dashboard) liest das Postfach
+   per IMAP (nur lesend, Mails bleiben liegen). Aus jeder neuen Mail wird ein Ticket; Antworten auf frühere Support-Mails
+   werden über `In-Reply-To` dem bestehenden Ticket zugeordnet, bekannte Absender werden mit dem Kundenstamm verknüpft.
+2. **KI-Triage (Mistral):** Kategorie, Priorität und Zusammenfassung; der Support-Agent `support` erstellt daraus einen
+   **Antwort-Entwurf** auf Basis der **Wissensbasis aus dem GastroOS_help-Repository** (`help-content.json`: Anleitungen,
+   Tabellen, FAQ, Kontaktinfos). Angeheftete Einträge fließen immer in den Prompt, der Rest wird über das Tool `support_knowledge` abgerufen.
+3. **Issue-Entwurf:** Erkennt die KI einen **Fehler** oder **Verbesserungswunsch**, legt sie zusätzlich einen **GitHub-Issue-Entwurf** an.
+4. **Freigabe (Human-in-the-Loop):** Antwort- und Issue-Entwürfe liegen im Support-Dashboard und im Ticket im Status
+   „Freigabe erforderlich". Erst der bewusste Klick (`Freigeben & senden` bzw. `Freigeben & Issue erstellen`, POST + CSRF-Token)
+   versendet die Antwort über das Support-SMTP-Konto bzw. erstellt das Issue auf GitHub. Ablehnen und Bearbeiten ist jederzeit möglich.
+
+### Konfiguration (`.env.local` ergänzen)
+
+```dotenv
+# Support-Postfach
+SUPPORT_MAIL_FROM_ADDRESS=support@deine-domain.de
+SUPPORT_MAIL_FROM_NAME="GastroOS Support"
+SUPPORT_SIGNATURE="Dein Name\nGastroOS Support\nTel. ..."
+SUPPORT_DEFAULT_ASSIGNEE="Dein Name"
+
+# Versand über das Support-Konto (SMTP) – zum Testen: smtp://127.0.0.1:1025
+SUPPORT_MAILER_DSN="smtp://benutzer:passwort@smtp.provider.de:587"
+
+# Empfang (IMAP), analog zum Vertriebs-Postfach
+SUPPORT_IMAP_HOST=imap.provider.de
+SUPPORT_IMAP_PORT=993
+SUPPORT_IMAP_ENCRYPTION=ssl
+SUPPORT_IMAP_USERNAME=support@deine-domain.de
+SUPPORT_IMAP_PASSWORD='geheim'
+SUPPORT_IMAP_VALIDATE_CERT=true
+
+# GitHub-Issues: Personal Access Token mit „repo“-Recht (classic) bzw. Issues-Schreibrecht
+GITHUB_TOKEN=ghp_dein-token
+GITHUB_ISSUE_REPO=Jens-Smit/GastroOS
+```
+
+### Befehle
+
+```bash
+php bin/console app:support:mail:fetch        # Support-Postfach abrufen + KI-Triage (Scheduler: alle 10 Min.)
+php bin/console app:support:sync-knowledge    # GastroOS-Hilfe in die Wissensbasis laden (Scheduler: täglich)
+```
+
+Nach dem Auschecken dieses Branches einmalig ausführen:
+
+```bash
+php bin/console doctrine:migrations:migrate -n
+php bin/console app:support:sync-knowledge
+```
+
+### Hinweise
+
+* Die Wissensbasis (Menü „Support-Wissen") lässt sich zusätzlich manuell pflegen; manuelle Einträge bleiben beim Sync unberührt.
+* Der Versand nutzt den getrennten Transport `support` (`SUPPORT_MAILER_DSN`): `SupportMailSender` setzt dafür den `X-Transport`-Header, den Symfony vor dem Versand entfernt; der Vertrieb bleibt auf `MAILER_DSN` (Transport `main`).
+* GitHub-Zugangsdaten niemals committen – nur in `.env.local` oder als echte Umgebungsvariable setzen.
