@@ -1,24 +1,28 @@
 <?php
 
-namespace App\Tests\Functional;
+namespace App\\Tests\\Functional;
 
-use App\Entity\SupportMessage;
-use App\Entity\SupportTicket;
-use App\Enum\SupportMessageDirection;
-use App\Enum\SupportMessageStatus;
-use App\Repository\SupportMessageRepository;
-use App\Repository\SupportTicketRepository;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\\Entity\\SupportMessage;
+use App\\Entity\\SupportTicket;
+use App\\Enum\\SupportMessageDirection;
+use App\\Enum\\SupportMessageStatus;
+use App\\Repository\\SupportMessageRepository;
+use App\\Repository\\SupportTicketRepository;
+use App\\Tests\\Support\\AuthenticatedClientTrait;
+use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
+use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
 
 final class SupportDashboardTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        $this->loginTestUser($this->client);
 
         $messages = static::getContainer()->get(SupportMessageRepository::class);
         $messages->createQueryBuilder('m')->delete()->getQuery()->execute();
