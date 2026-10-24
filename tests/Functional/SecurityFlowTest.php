@@ -97,7 +97,8 @@ final class SecurityFlowTest extends WebTestCase
         $form['registration_form[plainPassword][second]'] = 'anderes-passwort';
         $crawler = $this->client->submit($form);
 
-        self::assertResponseIsSuccessful();
+        // Symfony antwortet auf ungueltige Formular-Uebergaben mit Status 422 (Unprocessable Content).
+        self::assertResponseStatusCodeSame(422);
         $this->assertSame('/register', $this->client->getRequest()->getPathInfo());
         self::assertStringContainsString('bereits registriert', $crawler->filter('body')->text());
 
