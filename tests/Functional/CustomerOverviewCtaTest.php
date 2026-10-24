@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Customer;
 use App\Enum\LeadStatus;
 use App\Repository\CustomerRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -14,12 +15,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CustomerOverviewCtaTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        $this->loginTestUser($this->client);
 
         $repo = static::getContainer()->get(CustomerRepository::class);
         $repo->createQueryBuilder('c')->delete()->getQuery()->execute();

@@ -12,11 +12,14 @@ use App\Enum\SupportTicketStatus;
 use App\Repository\SupportIssueDraftRepository;
 use App\Repository\SupportMessageRepository;
 use App\Repository\SupportTicketRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SupportFlowTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
     private string $previousFromAddress = '';
 
@@ -24,6 +27,8 @@ final class SupportFlowTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        // Alle Routen liegen hinter der Login-Firewall, daher meldet sich der Testclient an.
+        $this->loginTestUser($this->client);
         $this->previousFromAddress = (string) ($_SERVER['SUPPORT_MAIL_FROM_ADDRESS'] ?? '');
 
         $issues = static::getContainer()->get(SupportIssueDraftRepository::class);

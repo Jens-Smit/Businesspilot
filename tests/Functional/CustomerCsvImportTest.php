@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\CustomerRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -12,12 +13,16 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
  */
 final class CustomerCsvImportTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        // Alle Routen liegen hinter der Login-Firewall, daher meldet sich der Testclient an.
+        $this->loginTestUser($this->client);
     }
 
     public function testImportPageRenders(): void

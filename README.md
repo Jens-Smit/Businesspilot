@@ -12,15 +12,14 @@
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
 | Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
 | Support | **Eigenes Support-Postfach** (getrennter IMAP/SMTP-Account), Tickets aus eingehenden Mails, KI-Triage (Kategorie, Priorität, Zusammenfassung), Antwort-**Entwürfe** aus der GastroOS-Hilfe-Wissensbasis, GitHub-Issue-**Entwürfe** bei Fehlern/Verbesserungswünschen; **Versand und Issue-Erstellung nur per Freigabe im Support-Dashboard** (POST + CSRF) |
+| Zugang | **Formular-Login**: Registrierung unter `/register` (nach Erstkontakt über `REGISTRATION_OPEN=0` abschaltbar), Anmeldung unter `/login`, Abmelden über die Seitenleiste; alle Seiten außer Login/Registrierung erfordern eine Anmeldung (CSRF-geschützt, Brute-Force-Drosselung) |
 | Marketing | **Beitragsplan** (KI-Themenvorschläge aus GastroOS + Hilfe-Wissensbasis, per Prompt anpassbar), LinkedIn-Post und Blogpost als **Entwürfe** inkl. je einem generierten Bild, Vorschau mit Ausführungsdatum und KI-Anpassung, **Veröffentlichung nur nach Freigabe** durch den Scheduler (Blog-API auf jenssmit.de, LinkedIn-REST-API) |
 
 **Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Gesendet wird nur über
 `App\Service\Mail\EmailSender` (`MailController::send()`, Vertrieb) bzw. `App\Service\Support\SupportMailSender`
 (`SupportController::replySend()`, Support), GitHub-Issues legt ausschließlich `App\Service\Support\GithubIssueCreator`
 an (`SupportController::issueCreate()`); Marketing-Beiträge veröffentlicht ausschließlich der Scheduler `App\Service\Marketing\MarketingPublisher`
-(`PublishMarketingCommand`, alle 15 Min.) zum freigegebenen Ausführungsdatum – alternativ der Retry-Button im Marketing-Dashboard. Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.
-
----
+(`PublishMarketingCommand`, alle 15 Min.) zum freigegebenen Ausführungsdatum – alternativ der Retry-Button im Marketing-Dashboard. Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.---
 
 ## 1. Voraussetzungen
 
@@ -46,7 +45,7 @@ composer require symfony/ai-bundle:^0.14 symfony/ai-agent symfony/ai-mistral-pla
 
 *Bei Rückfragen zu Flex-Rezepten „y" wählen; bei der Frage nach Docker-Konfiguration „n".*
 Falls Composer `^0.14` für ein Paket nicht auflösen kann, lass bei `symfony/ai-agent` und `symfony/ai-mistral-platform`
-die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf `0.14.x` steht
+die Versionsangabe weg (diese Bridges werden separat versioniert) und achte darauf, dass `symfony/ai-bundle` auf 0.14.x steht
 (`composer show symfony/ai-bundle`).
 
 ## 3. Dateien einfügen (WICHTIG: erst NACH Schritt 2, damit Rezept-Dateien überschrieben werden)
@@ -91,7 +90,6 @@ Parameter wie Tageslimit (10), Nachfass-Abstand (4 Tage), max. Nachfass-Mails (2
 ## 5. Datenbank (SQLite, keine Installation nötig)
 
 ```bash
-php bin/console doctrine:migrations:diff
 php bin/console doctrine:migrations:migrate -n
 php bin/console app:seed          # Beispiel-Vorlagen + Produktwissen-Eintrag (danach im Frontend anpassen)
 ```
@@ -111,15 +109,21 @@ php bin/console tailwind:build --watch
 php bin/console messenger:consume scheduler_default -vv
 ```
 
-Öffnen: http://127.0.0.1:8000 (nur auf 127.0.0.1 binden – die App hat bewusst keinen Login, da rein lokal).
+Öffnen: `http://127.0.0.1:8000` bzw. im lokalen Netzwerk `http://server-ip:8000`. Die App läuft bewusst nicht im
+öffentlichen Internet: Den Server nur im lokalen Netzwerk erreichbar machen (Bindung auf 127.0.0.1 oder LAN-Adresse/SSH-Tunnel).
+Der Zugang ist trotzdem geschützt – alle Seiten außer `/login` und `/register` erfordern eine Anmeldung
+(siehe „Zugriffsschutz" in den Hinweisen).
+
+Nach dem ersten Konto die Registrierung schließen: in `.env.local` den Schalter `REGISTRATION_OPEN=0` setzen – `/register` leitet dann zur Anmeldung um. Zum Anlegen weiterer Konten `REGISTRATION_OPEN=1` setzen.
 
 ## 7. Erste Schritte
 
-1. **Produktwissen** pflegen (Menü „Produktwissen", Eintrag „angeheftet" lassen).
-2. **Vorlagen** prüfen/anpassen.
-3. **Kunden → CSV-Import** (Beispiel-CSV zum Download auf der Import-Seite).
-4. Dashboard → **„Entwürfe jetzt vorbereiten"** (oder warten bis 06:00) → **Entwürfe** prüfen → **„Jetzt senden"**.
-5. Antworten: automatisch alle 10 Min. oder **„Mails abrufen"**. Status, Zusammenfassung und Antwort-Entwurf entstehen automatisch.
+1. **Konto anlegen:** Beim ersten Aufruf unter `/register` ein Benutzerkonto anlegen (Name, E-Mail, Passwort) – danach Anmeldung über `/login`, Abmelden über die Seitenleiste. Danach die Registrierung schließen (`REGISTRATION_OPEN=0` in `.env.local`), damit nur dieses Konto Zugang hat.
+2. **Produktwissen** pflegen (Menü „Produktwissen", Eintrag „angeheftet" lassen).
+3. **Vorlagen** prüfen/anpassen.
+4. **Kunden → CSV-Import** (Beispiel-CSV zum Download auf der Import-Seite).
+5. Dashboard → **„Entwürfe jetzt vorbereiten"** (oder warten bis 06:00) → **Entwürfe** prüfen → **„Jetzt senden"**.
+6. Antworten: automatisch alle 10 Min. oder **„Mails abrufen"**. Status, Zusammenfassung und Antwort-Entwurf entstehen automatisch.
 
 ## 8. Nützliche Befehle
 
@@ -143,7 +147,10 @@ dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugun
 * **DSGVO:** Kundendaten werden zur Erstellung der Entwürfe an Mistral (EU-Anbieter) übermittelt.
 * **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – vier Agents (`mailer`, `support` und `marketer` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
 * **Fehlersuche:** `var/log/dev.log`; Fehler bei KI-Aufrufen erscheinen als Flash-Meldung. Mistral-Rate-Limits werden durch Pausen/Retry abgefedert.
-* Kein Login: Wenn du den Rechner teilst, ergänze `symfony/security-bundle` mit einem einfachen Formular-Login.
+* **Zugriffsschutz:** Formular-Login mit CSRF-Schutz; alle Seiten außer `/login` und `/register` erfordern eine Anmeldung,
+  der Abmelde-Knopf sitzt unten in der Seitenleiste, Passwörter werden gehasht gespeichert. Für den Betrieb im lokalen Netzwerk den
+  Server auf die LAN-Adresse binden oder per SSH-Tunnel freigeben – nie öffentlich ins Internet. Der Login schützt den Zugang,
+  ersetzt aber keine Transportverschlüsselung im Netzwerk: für den LAN-Betrieb einen SSH-Tunnel nutzen oder einen Reverse-Proxy mit TLS (z. B. Caddy) vorschalten. Fehlgeschlagene Anmeldeversuche werden gedrosselt (max. 5 je Konto und IP in 15 Minuten), die Registrierung lässt sich über `REGISTRATION_OPEN` schließen.
 
 ## 10. Support Pilot
 
@@ -192,7 +199,7 @@ php bin/console app:support:mail:fetch        # Support-Postfach abrufen + KI-Tr
 php bin/console app:support:sync-knowledge    # GastroOS-Hilfe in die Wissensbasis laden (Scheduler: täglich)
 ```
 
-Nach dem Auschecken dieses Branches einmalig ausführen:
+Nach dem Auschecken einmalig ausführen:
 
 ```bash
 php bin/console doctrine:migrations:migrate -n
@@ -247,7 +254,7 @@ LINKEDIN_PERSON_URN=
 php bin/console app:marketing:publish    # freigegebene Beiträge zum Ausführungsdatum veröffentlichen (Scheduler: alle 15 Min.)
 ```
 
-Nach dem Auschecken dieses Branches einmalig ausführen:
+Nach dem Auschecken einmalig ausführen:
 
 ```bash
 php bin/console doctrine:migrations:migrate -n

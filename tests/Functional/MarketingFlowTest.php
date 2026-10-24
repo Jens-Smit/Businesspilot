@@ -8,17 +8,21 @@ use App\Enum\MarketingChannel;
 use App\Enum\MarketingPostStatus;
 use App\Repository\MarketingPostRepository;
 use App\Repository\MarketingTopicRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MarketingFlowTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        $this->loginTestUser($this->client);
 
         $posts = static::getContainer()->get(MarketingPostRepository::class);
         $posts->createQueryBuilder('p')->delete()->getQuery()->execute();
