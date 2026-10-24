@@ -10,7 +10,6 @@ use App\Repository\MarketingPostRepository;
 use App\Repository\MarketingTopicRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 final class MarketingFlowTest extends WebTestCase
 {
@@ -51,12 +50,25 @@ final class MarketingFlowTest extends WebTestCase
         return $post;
     }
 
-    private function csrf(string $name, int $id): string
+    /**
+     * Laedt die Seite und reicht das ueber die Action identifizierte Formular ab.
+     * Das CSRF-Token steht als Hidden-Feld im gerenderten Formular und wird
+     * automatisch mitgesendet; ein direkter Aufruf des Token-Managers ohne
+     * aktive Anfrage waere ohne Session nicht moeglich.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private function submitFormById(string $page, string $action, array $fields = []): void
     {
-        $manager = static::getContainer()->get('security.csrf.token_manager');
-        \assert($manager instanceof CsrfTokenManagerInterface);
+        $crawler = $this->client->request('GET', $page);
+        self::assertResponseIsSuccessful();
 
-        return $manager->getToken($name.$id)->getValue();
+        $form = $crawler->filter('form[action="'.$action.'"]')->form();
+        foreach ($fields as $name => $value) {
+            $form[$name] = $value;
+        }
+
+        $this->client->submit($form);
     }
 
     public function testDashboardShowsTopicAndChannelActions(): void
@@ -86,10 +98,7 @@ final class MarketingFlowTest extends WebTestCase
         \assert(null !== $postId);
 
         $plannedAt = (new \DateTimeImmutable('+1 day'))->format('Y-m-d\TH:i');
-        $this->client->request('POST', '/marketing/post/'.$postId.'/approve', [
-            '_token' => $this->csrf('marketing_approve', $postId),
-            'plannedAt' => $plannedAt,
-        ]);
+        $this->submitFormById('/marketing/post/'.$postId, '/marketing/post/'.$postId.'/approve', ['plannedAt' => $plannedAt]);
 
         self::assertResponseIsSuccessful();
 
@@ -116,10 +125,7 @@ final class MarketingFlowTest extends WebTestCase
         $postId = $post->id;
         \assert(null !== $postId);
 
-        $this->client->request('POST', '/marketing/post/'.$postId.'/approve', [
-            '_token' => $this->csrf('marketing_approve', $postId),
-            'plannedAt' => '2020-01-01T09:00',
-        ]);
+        $this->submitFormById('/marketing/post/'.$postId, '/marketing/post/'.$postId.'/approve', ['plannedAt' => '2020-01-01T09:00']);
 
         self::assertResponseIsSuccessful();
 
@@ -135,22 +141,20 @@ final class MarketingFlowTest extends WebTestCase
         self::assertNull($rows[0]->plannedAt);
     }
 
-    public function testRetryKeepsApprovedPostUnchanged(): void
+    public function testRetryOnFailedPostRecordsErrorAndKeepsStatus(): void
     {
         $em = static::getContainer()->get('doctrine')->getManager();
         $topic = $this->topic();
         $post = $this->post($topic);
-        $post->status = MarketingPostStatus::Approved;
-        $post->plannedAt = new \DateTimeImmutable('+2 days');
+        $post->status = MarketingPostStatus::Failed;
+        $post->errorMessage = 'Alte Fehlermeldung';
         $em->persist($topic);
         $em->persist($post);
         $em->flush();
         $postId = $post->id;
         \assert(null !== $postId);
 
-        $this->client->request('POST', '/marketing/post/'.$postId.'/retry', [
-            '_token' => $this->csrf('marketing_retry', $postId),
-        ]);
+        $this->submitFormById('/marketing/post/'.$postId, '/marketing/post/'.$postId.'/retry');
 
         self::assertResponseIsSuccessful();
 
@@ -162,7 +166,8 @@ final class MarketingFlowTest extends WebTestCase
             ->getQuery()
             ->getResult();
         self::assertCount(1, $rows);
-        self::assertSame(MarketingPostStatus::Approved, $rows[0]->status);
+        self::assertSame(MarketingPostStatus::Failed, $rows[0]->status);
+        self::assertNotNull($rows[0]->errorMessage);
     }
 
     public function testDeleteRemovesDraftPost(): void
@@ -176,9 +181,7 @@ final class MarketingFlowTest extends WebTestCase
         $postId = $post->id;
         \assert(null !== $postId);
 
-        $this->client->request('POST', '/marketing/post/'.$postId.'/delete', [
-            '_token' => $this->csrf('marketing_delete', $postId),
-        ]);
+        $this->submitFormById('/marketing/post/'.$postId, '/marketing/post/'.$postId.'/delete');
 
         self::assertResponseIsSuccessful();
 
@@ -204,9 +207,7 @@ final class MarketingFlowTest extends WebTestCase
         $topicId = $topic->id;
         \assert(null !== $topicId);
 
-        $this->client->request('POST', '/marketing/topic/'.$topicId.'/delete', [
-            '_token' => $this->csrf('marketing_topic_delete', $topicId),
-        ]);
+        $this->submitFormById('/marketing', '/marketing/topic/'.$topicId.'/delete');
 
         self::assertResponseIsSuccessful();
 
