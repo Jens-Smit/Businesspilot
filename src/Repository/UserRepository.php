@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Repository;
+namespace App\Repository;
 
-use App\\Entity\\User;
-use Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository;
-use Doctrine\\Persistence\\ManagerRegistry;
-use Symfony\\Component\\Security\\Core\\Exception\\UnsupportedUserException;
-use Symfony\\Component\\Security\\Core\\User\\PasswordAuthenticatedUserInterface;
-use Symfony\\Component\\Security\\Core\\User\\PasswordUpgraderInterface;
+use App\Entity\User;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
 /**
  * @extends ServiceEntityRepository<User>
@@ -22,7 +22,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {
         if (!$user instanceof User) {
-            throw new UnsupportedUserException(\\sprintf('Instanz von %s wird nicht unterstuetzt.', $user::class));
+            throw new UnsupportedUserException(\sprintf('Instanz von %s wird nicht unterstuetzt.', $user::class));
         }
 
         $user->password = $newHashedPassword;

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Tests\\Functional;
+namespace App\Tests\Functional;
 
-use App\\Repository\\CustomerRepository;
-use App\\Tests\\Support\\AuthenticatedClientTrait;
-use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
-use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
-use Symfony\\Component\\DomCrawler\\Field\\ChoiceFormField;
+use App\Repository\CustomerRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * E2E-Test: Import der Lead-CSV-Datei über das Import-Formular (/kunden/import).
@@ -41,13 +41,13 @@ final class CustomerCsvImportTest extends WebTestCase
         $csvPath = static::getContainer()->getParameter('kernel.project_dir').'/visiongastro-leads-batch1-2.csv';
         self::assertFileExists($csvPath);
 
-        $expectedRows = max(0, \\count(file($csvPath)) - 1);
+        $expectedRows = max(0, \count(file($csvPath)) - 1);
 
         $crawler = $this->client->request('GET', '/customers/import');
         $form = $crawler->selectButton('Importieren')->form();
         $form['csv_import[file]'] = $csvPath;
         $updateExisting = $form['csv_import[updateExisting]'];
-        \\assert($updateExisting instanceof ChoiceFormField);
+        \assert($updateExisting instanceof ChoiceFormField);
         if (!$updateExisting->hasValue()) {
             $updateExisting->tick();
         }
@@ -79,7 +79,7 @@ final class CustomerCsvImportTest extends WebTestCase
         $form = $crawler->selectButton('Importieren')->form();
         $form['csv_import[file]'] = $csvPath;
         $updateExisting = $form['csv_import[updateExisting]'];
-        \\assert($updateExisting instanceof ChoiceFormField);
+        \assert($updateExisting instanceof ChoiceFormField);
         if (!$updateExisting->hasValue()) {
             $updateExisting->tick();
         }
@@ -91,7 +91,7 @@ final class CustomerCsvImportTest extends WebTestCase
         $form = $crawler->selectButton('Importieren')->form();
         $form['csv_import[file]'] = $csvPath;
         $updateExisting = $form['csv_import[updateExisting]'];
-        \\assert($updateExisting instanceof ChoiceFormField);
+        \assert($updateExisting instanceof ChoiceFormField);
         if (!$updateExisting->hasValue()) {
             $updateExisting->tick();
         }

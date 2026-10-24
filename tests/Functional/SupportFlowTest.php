@@ -1,20 +1,20 @@
 <?php
 
-namespace App\\Tests\\Functional;
+namespace App\Tests\Functional;
 
-use App\\Entity\\SupportIssueDraft;
-use App\\Entity\\SupportMessage;
-use App\\Entity\\SupportTicket;
-use App\\Enum\\SupportIssueStatus;
-use App\\Enum\\SupportMessageDirection;
-use App\\Enum\\SupportMessageStatus;
-use App\\Enum\\SupportTicketStatus;
-use App\\Repository\\SupportIssueDraftRepository;
-use App\\Repository\\SupportMessageRepository;
-use App\\Repository\\SupportTicketRepository;
-use App\\Tests\\Support\\AuthenticatedClientTrait;
-use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
-use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
+use App\Entity\SupportIssueDraft;
+use App\Entity\SupportMessage;
+use App\Entity\SupportTicket;
+use App\Enum\SupportIssueStatus;
+use App\Enum\SupportMessageDirection;
+use App\Enum\SupportMessageStatus;
+use App\Enum\SupportTicketStatus;
+use App\Repository\SupportIssueDraftRepository;
+use App\Repository\SupportMessageRepository;
+use App\Repository\SupportTicketRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SupportFlowTest extends WebTestCase
 {
@@ -109,7 +109,7 @@ final class SupportFlowTest extends WebTestCase
         $em->persist($inbound);
         $em->flush();
         $messageId = $inbound->id;
-        \\assert(null !== $messageId);
+        \assert(null !== $messageId);
 
         $this->client->request('GET', '/support/ticket/'.$ticket->id);
         self::assertResponseIsSuccessful();
@@ -138,9 +138,9 @@ final class SupportFlowTest extends WebTestCase
         $em->persist($reply);
         $em->flush();
         $replyId = $reply->id;
-        \\assert(null !== $replyId);
+        \assert(null !== $replyId);
         $ticketId = $ticket->id;
-        \\assert(null !== $ticketId);
+        \assert(null !== $ticketId);
 
         $this->submitFormById('/support/ticket/'.$ticketId, '/support/reply/'.$replyId.'/send');
         self::assertResponseIsSuccessful();
@@ -178,9 +178,9 @@ final class SupportFlowTest extends WebTestCase
         $em->persist($draft);
         $em->flush();
         $draftId = $draft->id;
-        \\assert(null !== $draftId);
+        \assert(null !== $draftId);
         $ticketId = $ticket->id;
-        \\assert(null !== $ticketId);
+        \assert(null !== $ticketId);
 
         $this->submitFormById('/support/ticket/'.$ticketId, '/support/issue/'.$draftId.'/reject');
         self::assertResponseIsSuccessful();
@@ -206,9 +206,9 @@ final class SupportFlowTest extends WebTestCase
         $em->persist($draft);
         $em->flush();
         $draftId = $draft->id;
-        \\assert(null !== $draftId);
+        \assert(null !== $draftId);
         $ticketId = $ticket->id;
-        \\assert(null !== $ticketId);
+        \assert(null !== $ticketId);
 
         // GITHUB_TOKEN ist in der Test-Umgebung leer: der Erstellungswurf schlaegt fehl, der Entwurf bleibt zur Freigabe liegen.
         $this->submitFormById('/support/ticket/'.$ticketId, '/support/issue/'.$draftId.'/create');
