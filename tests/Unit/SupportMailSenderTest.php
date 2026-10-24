@@ -63,8 +63,8 @@ final class SupportMailSenderTest extends TestCase
         self::assertNotNull($this->sent);
         self::assertTrue($this->sent->getHeaders()->has('X-Transport'), 'Support-Mails muessen den X-Transport-Header setzen.');
         self::assertSame('support', (string) $this->sent->getHeaders()->get('X-Transport')?->getBody());
-        self::assertStringContainsString('kunde@example.com', (string) $this->sent->getHeaders()->get('To'));
-        self::assertStringContainsString('support@example.com', (string) $this->sent->getHeaders()->get('From'));
+        self::assertStringContainsString('kunde@example.com', $this->sent->getHeaders()->get('To')?->toString() ?? '');
+        self::assertStringContainsString('support@example.com', $this->sent->getHeaders()->get('From')?->toString() ?? '');
         self::assertTrue($this->sent->getHeaders()->has('Message-ID'));
 
         self::assertSame(SupportMessageStatus::Sent, $reply->status);
