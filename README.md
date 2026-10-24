@@ -12,11 +12,13 @@
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
 | Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
 | Support | **Eigenes Support-Postfach** (getrennter IMAP/SMTP-Account), Tickets aus eingehenden Mails, KI-Triage (Kategorie, Priorität, Zusammenfassung), Antwort-**Entwürfe** aus der GastroOS-Hilfe-Wissensbasis, GitHub-Issue-**Entwürfe** bei Fehlern/Verbesserungswünschen; **Versand und Issue-Erstellung nur per Freigabe im Support-Dashboard** (POST + CSRF) |
+| Marketing | **Beitragsplan** (KI-Themenvorschläge aus GastroOS + Hilfe-Wissensbasis, per Prompt anpassbar), LinkedIn-Post und Blogpost als **Entwürfe** inkl. je einem generierten Bild, Vorschau mit Ausführungsdatum und KI-Anpassung, **Veröffentlichung nur nach Freigabe** durch den Scheduler (Blog-API auf jenssmit.de, LinkedIn-REST-API) |
 
 **Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Gesendet wird nur über
 `App\Service\Mail\EmailSender` (`MailController::send()`, Vertrieb) bzw. `App\Service\Support\SupportMailSender`
 (`SupportController::replySend()`, Support), GitHub-Issues legt ausschließlich `App\Service\Support\GithubIssueCreator`
-an (`SupportController::issueCreate()`). Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.
+an (`SupportController::issueCreate()`); Marketing-Beiträge veröffentlicht ausschließlich der Scheduler `App\Service\Marketing\MarketingPublisher`
+(`PublishMarketingCommand`, alle 15 Min.) zum freigegebenen Ausführungsdatum – alternativ der Retry-Button im Marketing-Dashboard. Alle genannten Aktionen laufen nur über POST-Requests mit CSRF-Token.
 
 ---
 
@@ -139,7 +141,7 @@ dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugun
   Kaltakquise per E-Mail ist in der Regel unzulässig. Prüfe deinen Anwendungsfall (ggf. Rechtsberatung). Die App respektiert Opt-outs
   (Abmeldungen werden von der KI erkannt, der Kunde bekommt keine Entwürfe mehr, Senden wird blockiert).
 * **DSGVO:** Kundendaten werden zur Erstellung der Entwürfe an Mistral (EU-Anbieter) übermittelt.
-* **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – drei Agents (`mailer` und `support` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
+* **Struktur der KI-Konfiguration:** `config/packages/ai.yaml` – vier Agents (`mailer`, `support` und `marketer` mit Tool, `analyst` ohne Tools), Modell `mistral-small-latest`.
 * **Fehlersuche:** `var/log/dev.log`; Fehler bei KI-Aufrufen erscheinen als Flash-Meldung. Mistral-Rate-Limits werden durch Pausen/Retry abgefedert.
 * Kein Login: Wenn du den Rechner teilst, ergänze `symfony/security-bundle` mit einem einfachen Formular-Login.
 
@@ -202,3 +204,57 @@ php bin/console app:support:sync-knowledge
 * Die Wissensbasis (Menü „Support-Wissen") lässt sich zusätzlich manuell pflegen; manuelle Einträge bleiben beim Sync unberührt.
 * Der Versand nutzt den getrennten Transport `support` (`SUPPORT_MAILER_DSN`): `SupportMailSender` setzt dafür den `X-Transport`-Header, den Symfony vor dem Versand entfernt; der Vertrieb bleibt auf `MAILER_DSN` (Transport `main`).
 * GitHub-Zugangsdaten niemals committen – nur in `.env.local` oder als echte Umgebungsvariable setzen.
+
+## 11. Marketing Pilot
+
+Der Marketing Pilot plant und veröffentlicht Content für GastroOS auf Basis der GastroOS-Wissensbasis (Menü „Support-Wissen"):
+
+1. **Beitragsplan:** Die KI erstellt Themenvorschläge (Titel, Beschreibung, Zielgruppe, Keywords, Timing-Empfehlung) aus GastroOS und der Hilfe-Wissensbasis. Über das **Prompt-Fenster** im Marketing-Dashboard passt du den Plan an – ohne Anweisung wird neu geplant, mit Anweisung werden die offenen Vorschläge ersetzt; Vorschläge mit bereits erzeugten Beiträgen bleiben als Verlauf erhalten.
+2. **Beiträge erzeugen:** Jeder Themenvorschlag hat die Buttons **LinkedIn-Post** und **Blogpost**. Der Agent `marketer` schreibt den Beitrag und erzeugt über Pollinations automatisch **ein Bild pro Beitrag** (1200x630, unter `public/uploads/marketing/`). Anschließend geht es sofort zur **Vorschau**.
+3. **Vorschau & Freigabe:** In der Vorschau trägst du **Ausführungsdatum und Uhrzeit** ein und gibst den Beitrag frei (`Freigeben & planen`) oder lässt ihn per **Prompt von der KI anpassen**; das Bild kann bei Bedarf neu generiert werden. Nach der Freigabe landest du wieder im Marketing-Dashboard mit dem Beitragsplan (nach Ausführungsdatum sortiert), den Themenvorschlägen und dem Prompt-Fenster.
+4. **Veröffentlichung:** Ausschließlich der Scheduler `app:marketing:publish` (alle 15 Min.) veröffentlicht freigegebene Beiträge zum Ausführungsdatum – Blogposts über die **JensSmit_v_1.0-API** (https://jenssmit.de: Login per JWT-Cookie, `POST /api/posts` mit Titel, HTML, Kategorie und Titelbild; der Beitrag ist dort unmittelbar öffentlich), LinkedIn-Posts über die **LinkedIn-REST-API** (inkl. Bild-Upload). Schlägt die Veröffentlichung fehl, erscheint der Beitrag mit Fehlermeldung und **Retry-Button** im Beitragsplan.
+
+### Konfiguration (`.env.local` ergänzen)
+
+```dotenv
+# GastroOS-Produktseite (Link in Beiträgen)
+PRODUCT_URL=https://app.visiongastro.de
+
+# Blog-Veröffentlichung (JensSmit_v_1.0-API)
+BLOG_API_URL=https://jenssmit.de
+BLOG_API_EMAIL=dein-login@jenssmit.de
+BLOG_API_PASSWORD='geheim'
+BLOG_CATEGORY_NAME=GastroOS
+BLOG_POST_URL_PATTERN=https://jenssmit.de/blog/{slug}
+
+# LinkedIn (Developer-App mit Produkt „Share on LinkedIn", Scope w_member_social)
+LINKEDIN_CLIENT_ID=
+LINKEDIN_CLIENT_SECRET=
+LINKEDIN_ACCESS_TOKEN=
+LINKEDIN_REFRESH_TOKEN=
+LINKEDIN_PERSON_URN=
+```
+
+### LinkedIn-Developer-App einrichten
+
+1. App auf https://www.linkedin.com/developers/apps anlegen und das Produkt **„Share on LinkedIn"** hinzufügen (Scope `w_member_social`).
+2. Einmalig einen **Refresh-Token** über den OAuth-Flow (mit `offline_access`) besorgen und `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REFRESH_TOKEN` sowie `LINKEDIN_PERSON_URN` (Format `urn:li:person:{id}`) in `.env.local` setzen.
+3. Der Access-Token wird automatisch erneuert; das rotierende Refresh-Token wird in `var/marketing_linkedin.json` persistiert.
+
+### Befehle
+
+```bash
+php bin/console app:marketing:publish    # freigegebene Beiträge zum Ausführungsdatum veröffentlichen (Scheduler: alle 15 Min.)
+```
+
+Nach dem Auschecken dieses Branches einmalig ausführen:
+
+```bash
+php bin/console doctrine:migrations:migrate -n
+```
+
+### Hinweise
+
+* Beitragsbilder werden über Pollinations (https://image.pollinations.ai) generiert – kein API-Key erforderlich; sie liegen unter `public/uploads/marketing/`.
+* Blog-Zugangsdaten und LinkedIn-Tokens niemals committen – nur in `.env.local` oder als echte Umgebungsvariable setzen.
+* Sicherheitsprinzip: Die KI erzeugt ausschließlich Entwürfe; veröffentlicht wird nur der Scheduler zum freigegebenen Ausführungsdatum oder der Retry-Button (POST + CSRF-Token).
