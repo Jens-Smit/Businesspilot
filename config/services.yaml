@@ -20,6 +20,20 @@ parameters:
     # GastroOS-Hilfe (help-content.json aus dem GastroOS_help-Repository)
     app.help_content_url: '%env(HELP_CONTENT_URL)%'
 
+    # Marketing Pilot (Beitragsplan aus GastroOS + Hilfe-Wissensbasis;
+    # Veröffentlichung nur durch den Scheduler zum freigegebenen Ausführungsdatum bzw. Retry-Button)
+    app.product_url: '%env(PRODUCT_URL)%'
+    app.blog_api_url: '%env(BLOG_API_URL)%'
+    app.blog_api_email: '%env(BLOG_API_EMAIL)%'
+    app.blog_api_password: '%env(BLOG_API_PASSWORD)%'
+    app.blog_category_name: '%env(BLOG_CATEGORY_NAME)%'
+    app.blog_post_url_pattern: '%env(BLOG_POST_URL_PATTERN)%'
+    app.linkedin_client_id: '%env(LINKEDIN_CLIENT_ID)%'
+    app.linkedin_client_secret: '%env(LINKEDIN_CLIENT_SECRET)%'
+    app.linkedin_access_token: '%env(LINKEDIN_ACCESS_TOKEN)%'
+    app.linkedin_refresh_token: '%env(LINKEDIN_REFRESH_TOKEN)%'
+    app.linkedin_person_urn: '%env(LINKEDIN_PERSON_URN)%'
+
     # Workflow
     app.daily_new_limit: 10        # neue Akquise-Entwürfe pro Tag
     app.followup_delay_days: 4     # Nachfassen frühestens X Tage nach letztem Kontakt

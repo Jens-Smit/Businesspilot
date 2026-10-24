@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+{% block title %}Vorschau: {{ post.title }}{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+        <a href="{{ path('app_marketing_dashboard') }}" class="text-sm text-indigo-600 hover:underline">← Marketing-Dashboard</a>
+        <h1 class="mt-1 text-2xl font-bold">{{ post.title }}</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <span class="badge {{ post.channel.badge }}">{{ post.channel.icon }} {{ post.channel.label }}</span>
+            <span class="badge {{ post.status.badge }}">{{ post.status.label }}</span>
+            {% if post.topic %}<span class="max-w-xs truncate">Thema: {{ post.topic.title }}</span>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-6 lg:col-span-2">
+        {# Bild #}
+        <div class="card">
+            <div class="card-title">Bild</div>
+            {% if post.imageUrl %}
+                <img src="{{ asset(post.imageUrl) }}" alt="Beitragsbild" class="w-full rounded-lg border border-slate-200">
+            {% else %}
+                <div class="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">Noch kein Bild generiert.</div>
+            {% endif %}
+            {% if post.isDraft %}
+                <form method="post" action="{{ path('app_marketing_post_image', {id: post.id}) }}" class="mt-3" onsubmit="return confirm('Bild jetzt generieren? Das dauert bis zu zwei Minuten.')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('marketing_image' ~ post.id) }}">
+                    <button class="btn btn-secondary">🎨 Bild {{ post.imageUrl ? 'neu ' : '' }}generieren</button>
+                </form>
+            {% endif %}
+        </div>
+
+        {# Inhalt #}
+        <div class="card">
+            <div class="card-title">Beitrag</div>
+            {% if post.channel.value == 'linkedin' %}
+                <div class="whitespace-pre-line text-sm leading-relaxed">{{ post.content }}</div>
+            {% else %}
+                <div class="text-sm leading-relaxed [&_h2]:mt-5 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:font-semibold [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_strong]:font-semibold">{{ post.content|raw }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        {% if post.isDraft %}
+            {# Freigabe #}
+            <div class="card">
+                <div class="card-title">Freigeben &amp; planen</div>
+                <p class="mb-3 text-xs text-slate-500">Nach der Freigabe veröffentlicht der Scheduler den Beitrag automatisch zum Ausführungsdatum (Blog über die jenssmit.de-API, LinkedIn über die LinkedIn-API).</p>
+                <form method="post" action="{{ path('app_marketing_post_approve', {id: post.id}) }}" class="space-y-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('marketing_approve' ~ post.id) }}">
+                    <label for="plannedAt" class="block text-xs font-medium text-slate-600">Ausführungsdatum (Datum und Uhrzeit)</label>
+                    <input type="datetime-local" id="plannedAt" name="plannedAt" required class="w-full rounded-lg border border-slate-300 p-2 text-sm" value="{{ post.plannedAt ? post.plannedAt|date('Y-m-d\\TH:i') : '' }}">
+                    <button class="btn btn-success w-full">✅ Freigeben &amp; planen</button>
+                </form>
+            </div>
+
+            {# KI-Anpassung #}
+            <div class="card">
+                <div class="card-title">🪄 Mit KI anpassen</div>
+                <form method="post" action="{{ path('app_marketing_post_refine', {id: post.id}) }}" class="space-y-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('marketing_refine' ~ post.id) }}">
+                    <textarea name="prompt" rows="3" required class="w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="z. B. Kürzer, mit konkretem Zahlenbeispiel aus der Gastronomie …"></textarea>
+                    <button class="btn btn-primary w-full">Beitrag anpassen</button>
+                </form>
+            </div>
+
+            {# Löschen #}
+            <form method="post" action="{{ path('app_marketing_post_delete', {id: post.id}) }}" onsubmit="return confirm('Beitrags-Entwurf wirklich löschen?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('marketing_delete' ~ post.id) }}">
+                <button class="btn btn-danger w-full">Entwurf löschen</button>
+            </form>
+        {% elseif post.status.value == 'approved' %}
+            <div class="card">
+                <div class="card-title">Geplant</div>
+                <p class="text-sm">Der Beitrag wird automatisch am {{ post.plannedAt ? post.plannedAt|date('d.m.Y H:i') : '–' }} veröffentlicht.</p>
+            </div>
+        {% elseif post.status.value == 'published' %}
+            <div class="card">
+                <div class="card-title">Veröffentlicht</div>
+                <p class="text-sm">am {{ post.publishedAt ? post.publishedAt|date('d.m.Y H:i') : '–' }}</p>
+                {% if post.publishedUrl %}
+                    <a href="{{ post.publishedUrl }}" target="_blank" rel="noopener" class="btn btn-secondary mt-2">Beitrag öffnen</a>
+                {% endif %}
+            </div>
+        {% elseif post.status.value == 'failed' %}
+            <div class="card">
+                <div class="card-title">⚠️ Fehlgeschlagen</div>
+                <p class="text-sm text-red-600">{{ post.errorMessage }}</p>
+                <form method="post" action="{{ path('app_marketing_post_retry', {id: post.id}) }}" class="mt-3" onsubmit="return confirm('Veröffentlichung jetzt erneut versuchen?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('marketing_retry' ~ post.id) }}">
+                    <button class="btn btn-success">Erneut veröffentlichen</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
