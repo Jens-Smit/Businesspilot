@@ -12,7 +12,7 @@
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |
 | Produktwissen | Wissensbasis im Frontend; angeheftete Einträge gehen immer in den Prompt, der Rest über das KI-Tool `product_knowledge` |
 | Support | **Eigenes Support-Postfach** (getrennter IMAP/SMTP-Account), Tickets aus eingehenden Mails, KI-Triage (Kategorie, Priorität, Zusammenfassung), Antwort-**Entwürfe** aus der GastroOS-Hilfe-Wissensbasis, GitHub-Issue-**Entwürfe** bei Fehlern/Verbesserungswünschen; **Versand und Issue-Erstellung nur per Freigabe im Support-Dashboard** (POST + CSRF) |
-| Zugang | **Formular-Login**: Registrierung unter `/register`, Anmeldung unter `/login`, Abmelden über die Seitenleiste; alle Seiten außer Login/Registrierung erfordern eine Anmeldung (CSRF-geschützt) |
+| Zugang | **Formular-Login**: Registrierung unter `/register` (nach Erstkontakt über `REGISTRATION_OPEN=0` abschaltbar), Anmeldung unter `/login`, Abmelden über die Seitenleiste; alle Seiten außer Login/Registrierung erfordern eine Anmeldung (CSRF-geschützt, Brute-Force-Drosselung) |
 
 **Sicherheitsprinzip:** Die KI und der Scheduler erzeugen ausschließlich Entwürfe. Gesendet wird nur über
 `App\Service\Mail\EmailSender` (`MailController::send()`, Vertrieb) bzw. `App\Service\Support\SupportMailSender`
@@ -114,9 +114,11 @@ php bin/console messenger:consume scheduler_default -vv
 Der Zugang ist trotzdem geschützt – alle Seiten außer `/login` und `/register` erfordern eine Anmeldung
 (siehe „Zugriffsschutz" in den Hinweisen).
 
+Nach dem ersten Konto die Registrierung schließen: in `.env.local` den Schalter `REGISTRATION_OPEN=0` setzen – `/register` leitet dann zur Anmeldung um. Zum Anlegen weiterer Konten `REGISTRATION_OPEN=1` setzen.
+
 ## 7. Erste Schritte
 
-1. **Konto anlegen:** Beim ersten Aufruf unter `/register` ein Benutzerkonto anlegen (Name, E-Mail, Passwort) – danach Anmeldung über `/login`, Abmelden über die Seitenleiste.
+1. **Konto anlegen:** Beim ersten Aufruf unter `/register` ein Benutzerkonto anlegen (Name, E-Mail, Passwort) – danach Anmeldung über `/login`, Abmelden über die Seitenleiste. Danach die Registrierung schließen (`REGISTRATION_OPEN=0` in `.env.local`), damit nur dieses Konto Zugang hat.
 2. **Produktwissen** pflegen (Menü „Produktwissen", Eintrag „angeheftet" lassen).
 3. **Vorlagen** prüfen/anpassen.
 4. **Kunden → CSV-Import** (Beispiel-CSV zum Download auf der Import-Seite).
@@ -148,7 +150,7 @@ dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugun
 * **Zugriffsschutz:** Formular-Login mit CSRF-Schutz; alle Seiten außer `/login` und `/register` erfordern eine Anmeldung,
   der Abmelde-Knopf sitzt unten in der Seitenleiste, Passwörter werden gehasht gespeichert. Für den Betrieb im lokalen Netzwerk den
   Server auf die LAN-Adresse binden oder per SSH-Tunnel freigeben – nie öffentlich ins Internet. Der Login schützt den Zugang,
-  ersetzt aber keine Transportverschlüsselung im Netzwerk (HTTPS bleibt, sobald verfügbar, empfohlen).
+  ersetzt aber keine Transportverschlüsselung im Netzwerk: für den LAN-Betrieb einen SSH-Tunnel nutzen oder einen Reverse-Proxy mit TLS (z. B. Caddy) vorschalten. Fehlgeschlagene Anmeldeversuche werden gedrosselt (max. 5 je Konto und IP in 15 Minuten), die Registrierung lässt sich über `REGISTRATION_OPEN` schließen.
 
 ## 10. Support Pilot
 
