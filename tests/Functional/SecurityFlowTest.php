@@ -107,6 +107,27 @@ final class SecurityFlowTest extends WebTestCase
         self::assertSame(1, $count, 'Eine bereits registrierte E-Mail darf kein zweites Konto erzeugen.');
     }
 
+    public function testRegistrationCanBeDisabled(): void
+    {
+        // REGISTRATION_OPEN=0 simuliert: Der Betreiber schliesst die Registrierung nach dem Erstkontakt.
+        $_ENV['REGISTRATION_OPEN'] = '0';
+        $_SERVER['REGISTRATION_OPEN'] = '0';
+
+        try {
+            $crawler = $this->client->request('GET', '/register');
+            self::assertResponseIsSuccessful();
+            $this->assertSame('/login', $this->client->getRequest()->getPathInfo());
+            self::assertStringContainsString('deaktiviert', $crawler->filter('body')->text());
+            self::assertStringNotContainsString('Jetzt registrieren', $crawler->filter('body')->text());
+
+            $users = static::getContainer()->get(UserRepository::class);
+            $count = (int) $users->createQueryBuilder('u')->select('count(u.id)')->getQuery()->getSingleScalarResult();
+            self::assertSame(0, $count, 'Bei geschlossener Registrierung darf kein Konto entstehen.');
+        } finally {
+            unset($_ENV['REGISTRATION_OPEN'], $_SERVER['REGISTRATION_OPEN']);
+        }
+    }
+
     public function testLoginWithValidCredentialsRedirectsToDashboard(): void
     {
         $this->createUser('jens@example.com', 'sicheres-passwort');
@@ -154,7 +175,32 @@ final class SecurityFlowTest extends WebTestCase
         $this->assertSame('/login', $this->client->getRequest()->getPathInfo());
 
         // Nach dem Logout ist jede Route wieder geschuetzt.
+        $this->client->followRedirects(false);
         $this->client->request('GET', '/');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testLoginIsThrottledAfterTooManyAttempts(): void
+    {
+        $this->createUser('throttle@example.com', 'sicheres-passwort');
+
+        for ($i = 0; $i < 6; ++$i) {
+            $crawler = $this->client->request('GET', '/login');
+            $form = $crawler->selectButton('Anmelden')->form();
+            $form['_email'] = 'throttle@example.com';
+            $form['_password'] = 'falsches-passwort';
+            $this->client->submit($form);
+        }
+
+        // Nach fuenf Fehlversuchen sperrt die Drosselung auch korrekte Zugangsdaten.
+        $crawler = $this->client->request('GET', '/login');
+        $form = $crawler->selectButton('Anmelden')->form();
+        $form['_email'] = 'throttle@example.com';
+        $form['_password'] = 'sicheres-passwort';
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
         $this->assertSame('/login', $this->client->getRequest()->getPathInfo());
+        self::assertStringContainsString('E-Mail oder Passwort ist falsch', $crawler->filter('body')->text());
     }
 }

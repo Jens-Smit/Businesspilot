@@ -33,7 +33,9 @@
                 <button class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" type="submit">Anmelden</button>
             </form>
         </div>
-        <p class="mt-4 text-center text-sm text-slate-600">Noch kein Konto? <a class="font-medium text-indigo-600 hover:underline" href="{{ path('app_register') }}">Jetzt registrieren</a></p>
+        {% if registration_open %}
+            <p class="mt-4 text-center text-sm text-slate-600">Noch kein Konto? <a class="font-medium text-indigo-600 hover:underline" href="{{ path('app_register') }}">Jetzt registrieren</a></p>
+        {% endif %}
     </div>
 </div>
 </body>

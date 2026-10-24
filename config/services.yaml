@@ -25,6 +25,9 @@ parameters:
     app.followup_delay_days: 4     # Nachfassen frühestens X Tage nach letztem Kontakt
     app.followup_max: 2            # maximal X Nachfass-Mails pro Kunde
 
+    # Login: Registrierung nach Erstkontakt abschaltbar (REGISTRATION_OPEN=0 in .env.local)
+    app.registration_open: '%env(bool:REGISTRATION_OPEN)%'
+
 services:
     _defaults:
         autowire: true

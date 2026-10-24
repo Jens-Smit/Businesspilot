@@ -31,6 +31,10 @@ security:
             logout:
                 path: app_logout
                 enable_csrf: true
+            # Brute-Force-Schutz: max. 5 Anmeldeversuche je Konto und IP innerhalb von 15 Minuten
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
 
     # Note: Only the *first* matching rule is applied
     access_control:
