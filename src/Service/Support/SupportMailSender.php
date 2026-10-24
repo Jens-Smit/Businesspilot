@@ -20,7 +20,6 @@ use Symfony\Component\Mime\Email;
 final class SupportMailSender
 {
     public function __construct(
-        #[Autowire(service: 'mailer.mailer.support')]
         private readonly MailerInterface $mailer,
         private readonly EntityManagerInterface $em,
         #[Autowire('%app.support_mail_from%')]
@@ -51,6 +50,10 @@ final class SupportMailSender
             ->to($to)
             ->subject($message->subject)
             ->text($message->body);
+
+        // Versand über den getrennten Transport 'support' (SUPPORT_MAILER_DSN, siehe mailer.yaml);
+        // Symfony wählt ihn anhand des Headers und entfernt ihn vor dem Versand.
+        $email->getHeaders()->addTextHeader('X-Transport', 'support');
         $email->getHeaders()->addIdHeader('Message-ID', $messageId);
 
         if ($message->inReplyTo) {
