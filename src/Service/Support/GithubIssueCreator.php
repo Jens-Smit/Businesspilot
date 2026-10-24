@@ -45,7 +45,7 @@ final class GithubIssueCreator
                 'json' => [
                     'title' => $draft->title,
                     'body' => $draft->body,
-                    'labels' => array_values($draft->labels),
+                    'labels' => $draft->labels,
                 ],
             ]);
 
