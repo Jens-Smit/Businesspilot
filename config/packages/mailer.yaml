@@ -1,5 +1,7 @@
-# Zwei getrennte Mailer-Transports: Vertrieb (Standard) und Support.
-# 'main' ist der erste Eintrag und damit der Standard-Mailer (MailerInterface).
+# Zwei getrennte Mail-Transports: Vertrieb und Support.
+# 'main' ist der erste Eintrag und damit der Standard-Transport (alle Mails ohne X-Transport-Header).
+# Der SupportMailSender setzt den X-Transport-Header 'support' und versendet damit über das
+# eigene Support-SMTP-Konto (SUPPORT_MAILER_DSN); der Vertrieb bleibt auf MAILER_DSN.
 framework:
     mailer:
         transports:

@@ -202,7 +202,7 @@ php bin/console app:support:sync-knowledge
 ### Hinweise
 
 * Die Wissensbasis (Menü „Support-Wissen") lässt sich zusätzlich manuell pflegen; manuelle Einträge bleiben beim Sync unberührt.
-* Der Versand nutzt den getrennten Mailer `mailer.mailer.support` (`SUPPORT_MAILER_DSN`), der Vertrieb bleibt auf `MAILER_DSN`.
+* Der Versand nutzt den getrennten Transport `support` (`SUPPORT_MAILER_DSN`): `SupportMailSender` setzt dafür den `X-Transport`-Header, den Symfony vor dem Versand entfernt; der Vertrieb bleibt auf `MAILER_DSN` (Transport `main`).
 * GitHub-Zugangsdaten niemals committen – nur in `.env.local` oder als echte Umgebungsvariable setzen.
 
 ## 11. Marketing Pilot
