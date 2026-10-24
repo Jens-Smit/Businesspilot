@@ -75,7 +75,7 @@ TXT;
         $mail->status = SupportMessageStatus::PendingApproval;
         $mail->subject = preg_match('/^(re|aw):/i', $ticket->subject) ? $ticket->subject : 'Re: '.$ticket->subject;
         $mail->body = $this->finalize($body);
-        $mail->toAddress = $inbound?->fromAddress ?? $ticket->requesterEmail;
+        $mail->toAddress = $inbound->fromAddress ?? $ticket->requesterEmail;
         $mail->inReplyTo = $inbound?->messageId;
         $mail->aiGenerated = true;
 

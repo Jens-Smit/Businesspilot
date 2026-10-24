@@ -107,10 +107,6 @@ final class BlogPublisher
             return null;
         }
 
-        if (!\is_array($categories)) {
-            return null;
-        }
-
         // Bevorzugt: konfigurierte Kategorie; sonst die erste vorhandene (Blog verlangt eine)
         foreach ($categories as $category) {
             if (\is_array($category) && 0 === strcasecmp(trim((string) ($category['name'] ?? '')), trim($this->categoryName))) {
