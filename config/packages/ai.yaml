@@ -25,3 +25,10 @@ ai:
             model: 'mistral-small-latest'
             tools:
                 - 'App\Service\Ai\Tool\SupportKnowledgeTool'
+
+        # Marketing-Agent: schreibt LinkedIn-Posts und Blogartikel aus dem Beitragsplan (GastroOS + Hilfe-Wissensbasis)
+        marketer:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools:
+                - 'App\Service\Ai\Tool\SupportKnowledgeTool'

@@ -29,7 +29,7 @@ final class Version20261023120000 extends AbstractMigration
         $this->addSql('CREATE INDEX IDX_E9A6A5177000040C ON support_message (ticket_id)');
         $this->addSql('CREATE TABLE support_issue_draft (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL, body CLOB NOT NULL, labels CLOB NOT NULL, issue_type VARCHAR(30) DEFAULT NULL, status VARCHAR(30) NOT NULL, github_url VARCHAR(255) DEFAULT NULL, github_number INTEGER DEFAULT NULL, created_at DATETIME NOT NULL, decided_at DATETIME DEFAULT NULL, ticket_id INTEGER NOT NULL, CONSTRAINT FK_C742E1B1700040C FOREIGN KEY (ticket_id) REFERENCES support_ticket (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE)');
         $this->addSql('CREATE INDEX IDX_C742E1B1700040C ON support_issue_draft (ticket_id)');
-        $this->addSql('CREATE TABLE support_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL, category VARCHAR(150) DEFAULT NULL, content CLOB NOT NULL, pinned BOOLEAN DEFAULT 0 NOT NULL, source VARCHAR(30) DEFAULT 'manual' NOT NULL, external_id VARCHAR(255) DEFAULT NULL, updated_at DATETIME NOT NULL)');
+        $this->addSql('CREATE TABLE support_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL, category VARCHAR(150) DEFAULT NULL, content CLOB NOT NULL, pinned BOOLEAN DEFAULT 0 NOT NULL, source VARCHAR(30) DEFAULT \'manual\' NOT NULL, external_id VARCHAR(255) DEFAULT NULL, updated_at DATETIME NOT NULL)');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_1D8D864F652AA10C ON support_knowledge (external_id)');
     }
 
