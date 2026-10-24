@@ -110,6 +110,8 @@ final class SecurityFlowTest extends WebTestCase
     public function testRegistrationCanBeDisabled(): void
     {
         // REGISTRATION_OPEN=0 simuliert: Der Betreiber schliesst die Registrierung nach dem Erstkontakt.
+        // Vorherigen Wert sichern, damit der Normalzustand (offene Registrierung) den Folgetests erhalten bleibt.
+        $previous = $_SERVER['REGISTRATION_OPEN'] ?? $_ENV['REGISTRATION_OPEN'] ?? '1';
         $_ENV['REGISTRATION_OPEN'] = '0';
         $_SERVER['REGISTRATION_OPEN'] = '0';
 
@@ -124,7 +126,8 @@ final class SecurityFlowTest extends WebTestCase
             $count = (int) $users->createQueryBuilder('u')->select('count(u.id)')->getQuery()->getSingleScalarResult();
             self::assertSame(0, $count, 'Bei geschlossener Registrierung darf kein Konto entstehen.');
         } finally {
-            unset($_ENV['REGISTRATION_OPEN'], $_SERVER['REGISTRATION_OPEN']);
+            $_ENV['REGISTRATION_OPEN'] = $previous;
+            $_SERVER['REGISTRATION_OPEN'] = $previous;
         }
     }
 
