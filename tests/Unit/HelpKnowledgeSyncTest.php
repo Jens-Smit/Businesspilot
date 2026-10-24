@@ -92,15 +92,15 @@ final class HelpKnowledgeSyncTest extends TestCase
             }
         }
 
-        self::assertTrue($contact?->pinned ?? false);
-        self::assertStringContainsString('GastroOS Support', $contact?->content ?? '');
-        self::assertSame('Reservierung – Tische verwalten', $guide?->title ?? '');
-        self::assertSame('Reservierung', $guide?->category ?? '');
-        self::assertStringContainsString('1. Tische oeffnen', $guide?->content ?? '');
-        self::assertStringContainsString('Achtung: Speichern nicht vergessen', $guide?->content ?? '');
-        self::assertSame('Feld: Nummer', $table?->content ?? '');
-        self::assertSame('Wie aendere ich einen Tisch?', $faq?->title ?? '');
-        self::assertSame(SupportKnowledge::SOURCE_HELP_REPO, $faq?->source ?? '');
+        self::assertTrue($contact->pinned);
+        self::assertStringContainsString('GastroOS Support', $contact->content);
+        self::assertSame('Reservierung – Tische verwalten', $guide->title);
+        self::assertSame('Reservierung', $guide->category ?? '');
+        self::assertStringContainsString('1. Tische oeffnen', $guide->content);
+        self::assertStringContainsString('Achtung: Speichern nicht vergessen', $guide->content);
+        self::assertSame('Feld: Nummer', $table->content);
+        self::assertSame('Wie aendere ich einen Tisch?', $faq->title);
+        self::assertSame(SupportKnowledge::SOURCE_HELP_REPO, $faq->source);
     }
 
     public function testSyncUpdatesExistingEntry(): void
