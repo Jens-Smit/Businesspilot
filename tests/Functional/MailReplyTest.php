@@ -7,6 +7,7 @@ use App\Enum\MailDirection;
 use App\Enum\MailStatus;
 use App\Enum\MailType;
 use App\Repository\EmailMessageRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,12 +17,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class MailReplyTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        $this->loginTestUser($this->client);
 
         $repo = static::getContainer()->get(EmailMessageRepository::class);
         $repo->createQueryBuilder('m')->delete()->getQuery()->execute();

@@ -16,6 +16,8 @@
         <server name="APP_ENV" value="test" force="true" />
         <server name="KERNEL_CLASS" value="App\Kernel" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- REGISTRATION_OPEN stellt den Test-Standard (offene Registrierung) fuer den Parameter app.registration_open bereit; der Deaktivierungs-Test ueberschreibt ihn lokal. -->
+        <server name="REGISTRATION_OPEN" value="1" force="true" />
     </php>
 
     <testsuites>
