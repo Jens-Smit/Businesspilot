@@ -1,51 +1,51 @@
 <?php
 
-namespace App\\Entity;
+namespace App\Entity;
 
-use App\\Repository\\UserRepository;
-use Doctrine\\ORM\\Mapping\\ORM;
-use Symfony\\Bridge\\Doctrine\\Validator\\Constraints\\UniqueEntity;
-use Symfony\\Component\\Security\\Core\\User\\PasswordAuthenticatedUserInterface;
-use Symfony\\Component\\Security\\Core\\User\\UserInterface;
-use Symfony\\Component\\Validator\\Constraints as Assert;
+use App\Repository\UserRepository;
+use Doctrine\ORM\Mapping\ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Benutzerkonto fuer den Zugriff auf den Businesspilot.
  * Die Anwendung laeuft ausschliesslich im lokalen Netzwerk, der Zugang ist
  * trotzdem grundsaetzlich geschuetzt: Jede Route erfordert eine Anmeldung.
  */
-#[ORM\\Entity(repositoryClass: UserRepository::class)]
+#[ORM\Entity(repositoryClass: UserRepository::class)]
 #[UniqueEntity(fields: ['email'], errorPath: 'email', message: 'Diese E-Mail-Adresse ist bereits registriert.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
-    #[ORM\\Id]
-    #[ORM\\GeneratedValue]
-    #[ORM\\Column]
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
     public ?int $id = null;
 
-    #[ORM\\Column(length: 180, unique: true)]
-    #[Assert\\NotBlank(message: 'Bitte eine E-Mail-Adresse angeben.')]
-    #[Assert\\Email(message: 'Ungueltige E-Mail-Adresse.')]
+    #[ORM\Column(length: 180, unique: true)]
+    #[Assert\NotBlank(message: 'Bitte eine E-Mail-Adresse angeben.')]
+    #[Assert\Email(message: 'Ungueltige E-Mail-Adresse.')]
     public string $email = '';
 
-    #[ORM\\Column(length: 100)]
-    #[Assert\\NotBlank(message: 'Bitte einen Namen angeben.')]
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank(message: 'Bitte einen Namen angeben.')]
     public string $name = '';
 
     /** @var list<string> */
-    #[ORM\\Column]
+    #[ORM\Column]
     public array $roles = [];
 
     /** Gehashtes Passwort, Klartext wird nie gespeichert */
-    #[ORM\\Column]
+    #[ORM\Column]
     public string $password = '';
 
-    #[ORM\\Column]
-    public \\DateTimeImmutable $createdAt;
+    #[ORM\Column]
+    public \DateTimeImmutable $createdAt;
 
     public function __construct()
     {
-        $this->createdAt = new \\DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function getUserIdentifier(): string

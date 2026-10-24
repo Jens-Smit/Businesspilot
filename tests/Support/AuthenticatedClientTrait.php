@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Tests\\Support;
+namespace App\Tests\Support;
 
-use App\\Entity\\User;
-use App\\Repository\\UserRepository;
-use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
-use Symfony\\Component\\PasswordHasher\\Hasher\\UserPasswordHasherInterface;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * Legt einen Test-Benutzer an und meldet den uebergebenen Client an,

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Tests\\Unit;
+namespace App\Tests\Unit;
 
-use App\\Entity\\User;
-use PHPUnit\\Framework\\TestCase;
+use App\Entity\User;
+use PHPUnit\Framework\TestCase;
 
 final class UserTest extends TestCase
 {

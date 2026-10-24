@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Tests\\Functional;
+namespace App\Tests\Functional;
 
-use App\\Entity\\EmailMessage;
-use App\\Enum\\MailDirection;
-use App\\Enum\\MailStatus;
-use App\\Enum\\MailType;
-use App\\Repository\\EmailMessageRepository;
-use App\\Tests\\Support\\AuthenticatedClientTrait;
-use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
-use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
+use App\Entity\EmailMessage;
+use App\Enum\MailDirection;
+use App\Enum\MailStatus;
+use App\Enum\MailType;
+use App\Repository\EmailMessageRepository;
+use App\Tests\Support\AuthenticatedClientTrait;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * E2E: Beim Lesen einer eingegangenen E-Mail gibt es die Option,

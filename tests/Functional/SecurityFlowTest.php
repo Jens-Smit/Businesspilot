@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Tests\\Functional;
+namespace App\Tests\Functional;
 
-use App\\Entity\\User;
-use App\\Repository\\UserRepository;
-use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
-use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
-use Symfony\\Component\\PasswordHasher\\Hasher\\UserPasswordHasherInterface;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * E2E: Registrierung, Anmeldung, Logout und Zugriffsschutz.
