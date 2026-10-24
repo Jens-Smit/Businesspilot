@@ -1,0 +1,17 @@
+# HTTP-Clients des Marketing Pilots: je Ziel-API ein getrennter Scoped-Client.
+# Blogeintraege, Bilder und LinkedIn-Posts werden ausschliesslich ueber diese Clients veroeffentlicht.
+framework:
+    http_client:
+        scoped_clients:
+            # Blog-Veröffentlichung (JensSmit_v_1.0-API: Login per JWT-Cookie, POST /api/posts)
+            marketing.blog.client:
+                base_uri: '%env(BLOG_API_URL)%'
+            # Beitragsbilder (Pollinations, kostenlos, kein API-Key)
+            marketing.pollinations.client:
+                base_uri: 'https://image.pollinations.ai'
+            # LinkedIn-REST-API (Posts + Bild-Upload)
+            marketing.linkedin.client:
+                base_uri: 'https://api.linkedin.com'
+            # LinkedIn-OAuth (Token-Refresh)
+            marketing.linkedin.auth.client:
+                base_uri: 'https://www.linkedin.com'
