@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}Ticket #{{ ticket.id }} bearbeiten{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex items-center justify-between">
+    <h1 class="text-2xl font-bold">Ticket #{{ ticket.id }} bearbeiten</h1>
+    <a href="{{ path('app_support_ticket_show', {id: ticket.id}) }}" class="btn btn-secondary">Abbrechen</a>
+</div>
+
+<div class="card">
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="btn btn-primary">Speichern</button>
+    {{ form_end(form, {render_rest: false}) }}
+</div>
+{% endblock %}

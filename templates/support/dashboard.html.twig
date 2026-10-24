@@ -1,0 +1,116 @@
+{% extends 'base.html.twig' %}
+{% block title %}Support{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="text-2xl font-bold">🎧 Support Pilot</h1>
+        <p class="text-sm text-slate-500">Tickets, KI-Entwürfe und Freigaben – gesendet oder auf GitHub angelegt wird nur, was du freigibst.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <form method="post" action="{{ path('app_support_fetch') }}" onsubmit="return confirm('Support-Postfach jetzt abrufen? Neue Anfragen werden von der KI analysiert – es wird nichts versendet.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('support_fetch') }}">
+            <button class="btn btn-secondary">📥 Support-Mails abrufen</button>
+        </form>
+        <form method="post" action="{{ path('app_support_sync_knowledge') }}" onsubmit="return confirm('Wissensbasis jetzt mit der GastroOS-Hilfe synchronisieren?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('support_sync_knowledge') }}">
+            <button class="btn btn-secondary">📖 GastroOS-Hilfe synchronisieren</button>
+        </form>
+        <a href="{{ path('app_support_ticket_index') }}" class="btn btn-primary">Alle Tickets</a>
+    </div>
+</div>
+
+{# KPI-Karten #}
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <a href="{{ path('app_support_ticket_index') }}" class="card block hover:border-indigo-300">
+        <div class="card-title">Offene Tickets</div>
+        <div class="text-3xl font-bold {{ openTickets > 0 ? 'text-amber-600' : '' }}">{{ openTickets }}</div>
+    </a>
+    <a href="{{ path('app_support_ticket_index', {status: 'new'}) }}" class="card block hover:border-indigo-300">
+        <div class="card-title">Neu (nicht analysiert)</div>
+        <div class="text-3xl font-bold">{{ newTickets }}</div>
+    </a>
+    <a href="{{ path('app_support_ticket_index', {status: 'awaiting_approval'}) }}" class="card block hover:border-indigo-300">
+        <div class="card-title">Antworten zur Freigabe</div>
+        <div class="text-3xl font-bold {{ pendingReplies|length > 0 ? 'text-amber-600' : '' }}">{{ pendingReplies|length }}</div>
+        <div class="mt-1 text-xs text-slate-500">KI-Antwort-Entwürfe</div>
+    </a>
+    <div class="card">
+        <div class="card-title">Issues zur Freigabe</div>
+        <div class="text-3xl font-bold {{ pendingIssues|length > 0 ? 'text-amber-600' : '' }}">{{ pendingIssues|length }}</div>
+        <div class="mt-1 text-xs text-slate-500">GitHub-Issue-Entwürfe der KI</div>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+    {# Freigabe-Queue: Antworten #}
+    <div class="card">
+        <div class="card-title">✉️ Antworten zur Freigabe</div>
+        {% for r in pendingReplies %}
+            <div class="border-b border-slate-100 py-2.5 last:border-0">
+                <div class="flex items-center justify-between gap-2">
+                    <a href="{{ path('app_support_ticket_show', {id: r.ticket.id}) }}" class="truncate text-sm font-medium hover:underline">#{{ r.ticket.id }} {{ r.ticket.subject }}</a>
+                    <span class="badge bg-amber-100 text-amber-800">Freigabe</span>
+                </div>
+                <div class="mt-1 flex items-center justify-between gap-2">
+                    <span class="truncate text-xs text-slate-500">an {{ r.toAddress }} · {{ r.createdAt|date('d.m. H:i') }}</span>
+                    <a href="{{ path('app_support_ticket_show', {id: r.ticket.id}) }}" class="text-xs font-medium text-indigo-600 hover:underline">prüfen & freigeben</a>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">Keine offenen Antwort-Entwürfe.</p>
+        {% endfor %}
+    </div>
+
+    {# Freigabe-Queue: Issues #}
+    <div class="card">
+        <div class="card-title">🐞 GitHub-Issues zur Freigabe</div>
+        {% for d in pendingIssues %}
+            <div class="border-b border-slate-100 py-2.5 last:border-0">
+                <div class="flex items-center justify-between gap-2">
+                    <a href="{{ path('app_support_ticket_show', {id: d.ticket.id}) }}" class="truncate text-sm font-medium hover:underline">{{ d.title }}</a>
+                    <span class="badge bg-amber-100 text-amber-800">Freigabe</span>
+                </div>
+                <div class="mt-1 flex items-center justify-between gap-2">
+                    <span class="truncate text-xs text-slate-500">#{{ d.ticket.id }} {{ d.ticket.subject }}</span>
+                    <a href="{{ path('app_support_ticket_show', {id: d.ticket.id}) }}" class="text-xs font-medium text-indigo-600 hover:underline">prüfen & erstellen</a>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">Keine offenen Issue-Entwürfe.</p>
+        {% endfor %}
+    </div>
+</div>
+
+{# Neueste Tickets #}
+<div class="card mt-6 overflow-x-auto !p-0">
+    <table class="table-base">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>Betreff</th>
+            <th>Anfragesteller</th>
+            <th>Status</th>
+            <th>Priorität</th>
+            <th>Zugewiesen an</th>
+            <th>Aktualisiert</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for t in recentTickets %}
+            <tr class="cursor-pointer" onclick="window.location='{{ path('app_support_ticket_show', {id: t.id}) }}'">
+                <td class="text-slate-500">#{{ t.id }}</td>
+                <td class="max-w-md truncate"><a href="{{ path('app_support_ticket_show', {id: t.id}) }}" class="hover:underline">{{ t.subject }}</a></td>
+                <td class="max-w-xs truncate">{{ t.requester }}</td>
+                <td><span class="badge {{ t.status.badge }}">{{ t.status.label }}</span></td>
+                <td><span class="badge {{ t.priority.badge }}">{{ t.priority.label }}</span></td>
+                <td>{{ t.assignee ?: '–' }}</td>
+                <td class="whitespace-nowrap text-slate-500">{{ t.updatedAt|date('d.m.Y H:i') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7" class="py-10 text-center text-slate-500">Noch keine Tickets – rufe das Support-Postfach ab.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

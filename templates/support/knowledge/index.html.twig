@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+{% block title %}Support-Wissen{% endblock %}
+
+{% block body %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="text-2xl font-bold">📖 Support-Wissen <span class="text-base font-normal text-slate-400">({{ entries|length }})</span></h1>
+        <p class="text-sm text-slate-500">Wissensbasis der Support-KI – aus der GastroOS-Hilfe synchronisiert und hier gepflegt.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <form method="post" action="{{ path('app_support_sync_knowledge') }}" onsubmit="return confirm('Wissensbasis jetzt mit der GastroOS-Hilfe synchronisieren?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('support_sync_knowledge') }}">
+            <button class="btn btn-secondary">🔄 Synchronisieren</button>
+        </form>
+        <a href="{{ path('app_support_knowledge_new') }}" class="btn btn-primary">+ Neuer Eintrag</a>
+    </div>
+</div>
+
+<p class="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+    Angeheftete Einträge (📌) fließen immer in den KI-Prompt ein; alle weiteren ruft die KI bei Bedarf über das Tool <code>support_knowledge</code> ab.
+    Beim Synchronisieren werden Einträge aus der GastroOS-Hilfe aktualisiert oder entfernt; manuell gepflegte Einträge bleiben unberührt.
+</p>
+
+<div class="card overflow-x-auto !p-0">
+    <table class="table-base">
+        <thead>
+        <tr>
+            <th>Titel</th>
+            <th>Kategorie</th>
+            <th>Quelle</th>
+            <th>Aktualisiert</th>
+            <th>Aktionen</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for e in entries %}
+            <tr>
+                <td class="max-w-md truncate">{{ e.pinned ? '📌 ' }}<a href="{{ path('app_support_knowledge_edit', {id: e.id}) }}" class="font-medium hover:underline">{{ e.title }}</a></td>
+                <td>{{ e.category ?: '–' }}</td>
+                <td>
+                    {% if e.source == 'gastroos_help' %}<span class="badge bg-indigo-100 text-indigo-700">GastroOS-Hilfe</span>
+                    {% else %}<span class="badge bg-slate-100 text-slate-600">Manuell</span>{% endif %}
+                </td>
+                <td class="whitespace-nowrap text-slate-500">{{ e.updatedAt|date('d.m.Y H:i') }}</td>
+                <td>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ path('app_support_knowledge_edit', {id: e.id}) }}" class="text-sm text-indigo-600 hover:underline">Bearbeiten</a>
+                        <form method="post" action="{{ path('app_support_knowledge_delete', {id: e.id}) }}" onsubmit="return confirm('Eintrag wirklich löschen?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ e.id) }}">
+                            <button class="text-sm text-red-600 hover:underline">Löschen</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="py-10 text-center text-slate-500">Noch keine Einträge – jetzt mit der GastroOS-Hilfe synchronisieren oder manuell anlegen.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
