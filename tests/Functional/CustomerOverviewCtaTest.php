@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Tests\Functional;
+namespace App\\Tests\\Functional;
 
-use App\Entity\Customer;
-use App\Enum\LeadStatus;
-use App\Repository\CustomerRepository;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\\Entity\\Customer;
+use App\\Enum\\LeadStatus;
+use App\\Repository\\CustomerRepository;
+use App\\Tests\\Support\\AuthenticatedClientTrait;
+use Symfony\\Bundle\\FrameworkBundle\\KernelBrowser;
+use Symfony\\Bundle\\FrameworkBundle\\Test\\WebTestCase;
 
 /**
  * E2E: Die Lead-/Kundenübersicht zeigt pro Lead CTA-Buttons
@@ -14,12 +15,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CustomerOverviewCtaTest extends WebTestCase
 {
+    use AuthenticatedClientTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->followRedirects(true);
+        $this->loginTestUser($this->client);
 
         $repo = static::getContainer()->get(CustomerRepository::class);
         $repo->createQueryBuilder('c')->delete()->getQuery()->execute();
@@ -57,7 +61,7 @@ final class CustomerOverviewCtaTest extends WebTestCase
         self::assertCount(1, $row->filter('button[title="KI-Recherche: Lücken im Lead füllen"]'), 'Recherche-CTA muss vorhanden sein.');
         // Icon-only: kein Button enthält sichtbaren Text
         foreach ($row->filter('button.btn-icon') as $btn) {
-            self::assertEmpty(preg_replace('/[\p{S}\p{C}]/u', '', (string) $btn->textContent), 'CTA-Buttons müssen ohne Text (nur Icon) sein.');
+            self::assertEmpty(preg_replace('/[\\p{S}\\p{C}]/u', '', (string) $btn->textContent), 'CTA-Buttons müssen ohne Text (nur Icon) sein.');
         }
     }
 
