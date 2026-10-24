@@ -38,7 +38,6 @@ final class MarketingPlanGeneratorTest extends TestCase
 
         $this->knowledge->method('findPinned')->willReturn([]);
         $this->knowledge->method('findBy')->willReturn([]);
-        $this->topics->method('findUnused')->willReturn([]);
         $this->topics->method('findAll')->willReturn([]);
 
         $this->em->method('persist')->willReturnCallback(function (MarketingTopic $topic): void {
@@ -92,6 +91,8 @@ final class MarketingPlanGeneratorTest extends TestCase
 
     public function testGenerateSkipsEntriesWithoutDescription(): void
     {
+        $this->topics->method('findUnused')->willReturn([]);
+
         $this->willAnswer('{"topics":[{"title":"Ohne Beschreibung"},{"title":"Gueltiger Vorschlag","description":"Beschreibung vorhanden."}]}');
 
         self::assertSame(1, $this->generator()->generate());
