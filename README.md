@@ -1,4 +1,4 @@
-# LeadPilot – lokales KI-Kundenmanagement (Symfony 7.4 · PHP 8.4 · Symfony AI 0.14 · Mistral)
+# Businesspilot – lokales KI-Kundenmanagement (Symfony 7.4 · PHP 8.4 · Symfony AI 0.14 · Mistral)
 
 ## Was das System macht
 
@@ -34,8 +34,8 @@ an (`SupportController::issueCreate()`); Marketing-Beiträge veröffentlicht aus
 ## 2. Projekt anlegen & Pakete installieren
 
 ```bash
-composer create-project symfony/skeleton:"7.4.*" leadpilot
-cd leadpilot
+composer create-project symfony/skeleton:"7.4.*" businesspilot
+cd businesspilot
 
 composer require symfony/orm-pack symfony/twig-bundle symfony/form symfony/validator \
     symfony/security-csrf symfony/mailer symfony/messenger symfony/scheduler \
@@ -52,7 +52,7 @@ die Versionsangabe weg (diese Bridges werden separat versioniert) und achte dara
 
 ## 3. Dateien einfügen (WICHTIG: erst NACH Schritt 2, damit Rezept-Dateien überschrieben werden)
 
-Entpacke das ZIP und kopiere den Inhalt von `leadpilot/` in dein Projekt – gleiche Ordnerstruktur, vorhandene Dateien überschreiben:
+Entpacke das ZIP und kopiere den Inhalt von `businesspilot/` in dein Projekt – gleiche Ordnerstruktur, vorhandene Dateien überschreiben:
 
 | Aus dem ZIP | Ziel im Projekt |
 |---|---|
@@ -139,7 +139,7 @@ php bin/console debug:scheduler                             # geplante Aufgaben 
 
 **Hinweis Scheduler:** Er läuft nur, solange der Worker läuft (also Rechner an). Verpasste Läufe werden nicht nachgeholt –
 dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugung, du kannst zusätzlich auch einen Betriebssystem-Cron
-`0 6 * * * cd /pfad/leadpilot && php bin/console app:daily-prepare` einrichten.
+`0 6 * * * cd /pfad/businesspilot && php bin/console app:daily-prepare` einrichten.
 
 ## 9. Hinweise
 
