@@ -47,7 +47,7 @@ final class CustomerCsvImportTest extends WebTestCase
             'Musterrestaurant Nord;Geschäftsleitung;info@muster-nord.example;0451 000000;https://muster-nord.example;Breite Str. 2;23552;Lübeck;Deutschland;Restaurant;25;175;55;Musterlokal für den Import-Test;Neu;B;muster-nord.example;Reservierung primär telefonisch',
             'Mustercafé Süd;Inhaberin;kontakt@muster-sued.example;030 111111;https://muster-sued.example;Hauptstr. 5;10115;Berlin;Deutschland;Café;12;60;70;Mustercafé für den Import-Test;Neu;A;muster-sued.example;Online-Bestellung vorhanden',
             'Musterbistro Ost;Leitung;ungueltige-email;0351 222222;https://muster-ost.example;Altmarkt 1;01067;Dresden;Deutschland;Bistro;8;40;30;Zeile mit ungueltiger E-Mail;Neu;C;muster-ost.example;Wird uebersprungen',
-            'Musterrestaurant Nord – Filiale West;Leitung;info@muster-nord.example;040 333333;https://muster-west.example;Hafenstr. 9;20359;Hamburg;Deutschland;Restaurant;18;90;45;E-Mail-Dublette – aktualisiert statt neu angelegt;Neu;C;muster-west.example;Zweiter Standort',
+            'Musterrestaurant Nord;Leitung;info@muster-nord.example;040 333333;https://muster-nord.example;Hafenstr. 9;20359;Hamburg;Deutschland;Restaurant;18;90;45;E-Mail-Dublette – aktualisiert statt neu angelegt;Neu;C;muster-nord.example;Zweiter Standort',
             'Musterkantine West;Betriebsleitung;kantine@muster-west.example;0211 444444;https://muster-kantine.example;Königsallee 3;40212;Düsseldorf;Deutschland;Kantine;30;120;65;Musterkantine für den Import-Test;Neu;B;muster-kantine.example;Lieferschein-Prozesse analog',
         ];
 
@@ -83,13 +83,13 @@ final class CustomerCsvImportTest extends WebTestCase
 
         $count = (int) $repo->createQueryBuilder('c')->select('count(c.id)')->getQuery()->getSingleScalarResult();
         // 5 Datenzeilen: 1 Zeile mit ungueltiger E-Mail wird uebersprungen,
-        // 1 Zeile ist eine E-Mail-Dublette (wird aktualisiert statt neu angelegt) -> 4 Kunden.
-        self::assertSame(4, $count, 'Alle Zeilen ausser der Fehler-Zeile muessen importiert worden sein.');
+        // 1 Zeile ist eine E-Mail-Dublette (wird aktualisiert statt neu angelegt) -> 3 Kunden.
+        self::assertSame(3, $count, 'Alle Zeilen ausser der Fehler-Zeile muessen importiert worden sein.');
 
         $nord = $repo->findOneBy(['company' => 'Musterrestaurant Nord']);
         self::assertNotNull($nord, 'Erster Datensatz der CSV muss importiert sein.');
         self::assertSame('info@muster-nord.example', $nord->contactEmail);
-        self::assertSame('Lübeck', $nord->city);
+        self::assertSame('Hamburg', $nord->city, 'Dubletten-Zeile muss den bestehenden Kunden aktualisiert haben.');
     }
 
     public function testReimportUpdatesInsteadOfDuplicates(): void
