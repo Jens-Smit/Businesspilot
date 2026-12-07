@@ -2,6 +2,8 @@
 ###> symfony/framework-bundle ###
 .env
 .env.local
+.env.local.php
+.env.*.local
 
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
@@ -20,3 +22,8 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+###> security ###
+# Keine Secrets, Projekt-Exporte/Backups oder personenbezogenen Daten committen
+*.zip
+*leads*.csv
