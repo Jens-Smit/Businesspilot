@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Agenten{% endblock %}
+
+{% block body %}
+<div class="mx-auto max-w-4xl px-4 py-8">
+    <h1 class="mb-2 text-2xl font-semibold text-slate-900">Agenten-Team</h1>
+    <p class="mb-6 text-sm text-slate-500">
+        Profile, Versionen und Aktivierung. Modell, Provider und Tools sind fest in der Service-Konfiguration
+        (Allowlist) hinterlegt – aus Profilen wird kein Code geladen. Deaktivierte Agenten erhalten keine Aufgaben.
+    </p>
+
+    <ul class="space-y-3">
+        {% for profile in profiles %}
+            <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                <div>
+                    <p class="font-medium text-slate-900">{{ profile.name }} <span class="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ profile.agentKey }}</span></p>
+                    <p class="text-sm text-slate-500">{{ profile.description }}</p>
+                    <p class="mt-1 text-xs text-slate-400">
+                        Version {{ profile.activeVersion.version }} · {{ profile.activeVersion.model }} · {{ profile.activeVersion.status }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ profile.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600' }}">
+                        {{ profile.enabled ? 'aktiv' : 'deaktiviert' }}
+                    </span>
+                    <form method="post" action="{{ path('app_agent_toggle', {key: profile.agentKey}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('agent_toggle') }}">
+                        <button class="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100">
+                            {{ profile.enabled ? 'Deaktivieren' : 'Aktivieren' }}
+                        </button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}
