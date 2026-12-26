@@ -143,6 +143,13 @@ Console-Commands registriert (`debug:scheduler` zeigt sie an). Der Scheduler lä
 (also Rechner an); verpasste Läufe werden nachgeholt (stateful). Die tägliche Entwurfs-Neuerzeugung
 (`app:daily-prepare`) ist bewusst NICHT geplant und passiert nur über den Dashboard-Button oder CLI.
 
+**Hinweis Realtime (2.0):** Meeting-Live-Updates laufen über Server-Sent Events (`/meetings/{id}/stream`)
+mit Event-Replay aus der Datenbank (`/meetings/{id}/events?after={sequence}`). Bewusste Entscheidung gegen
+Mercure für den ersten Stand: Die App läuft lokal ohne zusätzliche Hub-Infrastruktur, die DB bleibt die
+Wahrheit, und der Client lädt nach Verbindungsabbruch über den Sequenz-Cursor lückenlos nach. Ein Wechsel auf
+Mercure (private Topics) ist später ohne Domänenänderung möglich, da Events bereits persistent mit Sequenznummer
+vorliegen.
+
 **Hinweis Messenger:** Für asynchrone Jobs (Agent-/Voice-Aufgaben der 2.0-Architektur) läuft ein separater Worker
 `php bin/console messenger:consume async -vv`. Nicht verarbeitbare Nachrichten landen im `failed`-Transport
 (`php bin/console messenger:failed:show`), mit bis zu 3 Retries und exponentiellem Backoff.
