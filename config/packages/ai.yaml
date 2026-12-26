@@ -32,3 +32,9 @@ ai:
             model: 'mistral-small-latest'
             tools:
                 - 'App\Service\Ai\Tool\SupportKnowledgeTool'
+
+        # 2.0: Moderator-Agent fuer Meetings (Ziel verstehen, Agenda, Rueckfragen; keine Tools)
+        moderator:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools: false
