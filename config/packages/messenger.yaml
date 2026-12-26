@@ -17,4 +17,5 @@ framework:
             failed:
                 dsn: '%env(MESSENGER_FAILED_DSN)%'
 
-        routing: []
+        routing:
+            App\Message\ModerateMeetingMessage: async
