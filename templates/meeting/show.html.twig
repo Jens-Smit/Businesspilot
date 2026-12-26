@@ -64,6 +64,13 @@
         {{ include('meeting/_tasks.html.twig') }}
     </div>
 
+    {% if tasks is defined and tasks is not empty %}
+        <div class="mb-6 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Workflow-Graph</p>
+            <div data-meeting-graph data-tasks-url="{{ path('app_meeting_tasks_json', {id: meeting.id}) }}" class="h-80 w-full"></div>
+        </div>
+    {% endif %}
+
     {{ include('meeting/_thread.html.twig') }}
     </div>
 
@@ -80,4 +87,5 @@
     {% endif %}
 </div>
 <script src="{{ asset('meeting-stream.js') }}" defer></script>
+<script type="module" src="{{ asset('meeting-graph.js') }}"></script>
 {% endblock %}

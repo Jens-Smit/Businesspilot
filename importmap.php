@@ -16,4 +16,8 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    // Task-Graph der Meetings (jsdelivr-CDN)
+    'cytoscape' => [
+        'version' => '3.33.0',
+    ],
 ];
