@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * hier, nie direkt aus Controllern. Nachrichten und Events werden vor
  * jeder Veroeffentlichung persistent gespeichert.
  */
-final class MeetingService
+final class MeetingService implements MeetingMessagesInterface
 {
     public function __construct(
         private readonly EntityManagerInterface $em,

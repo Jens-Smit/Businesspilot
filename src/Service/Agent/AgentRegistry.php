@@ -23,6 +23,7 @@ final class AgentRegistry
         'analyst' => 'ai.agent.analyst',
         'support' => 'ai.agent.support',
         'marketer' => 'ai.agent.marketer',
+        'critic' => 'ai.agent.analyst',
     ];
 
     private const DEFAULT_PROFILES = [
@@ -31,6 +32,7 @@ final class AgentRegistry
         'analyst' => ['Analyst', 'Analyse und Bewertung von Kennzahlen und Antworten'],
         'support' => ['Support', 'Kundenanfragen auf Basis der Support-Wissensbasis'],
         'marketer' => ['Marketing', 'LinkedIn- und Blog-Beitraege aus dem Beitragsplan'],
+        'critic' => ['Critic', 'Qualitaetspruefung: Fakten, Widersprueche, Vollstaendigkeit und Risiken der Ergebnisse'],
     ];
 
     private bool $seeded = false;

@@ -6,9 +6,11 @@ use App\Entity\AgentRun;
 use App\Entity\AgentTask;
 use App\Enum\AgentRunStatus;
 use App\Enum\AgentTaskStatus;
+use App\Message\AggregateMeetingMessage;
 use App\Message\ExecuteAgentTaskMessage;
 use App\Repository\AgentTaskRepository;
 use App\Service\Agent\AgentDispatcher;
+use App\Service\Agent\MeetingBudgets;
 use App\Service\Agent\AgentRuntimeInterface;
 use App\Service\Meeting\ContextBuilder;
 use App\Service\Meeting\MeetingService;
@@ -27,12 +29,14 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 final readonly class ExecuteAgentTaskMessageHandler
 {
     public function __construct(
+        private \Symfony\Component\Messenger\MessageBusInterface $bus,
         private AgentTaskRepository $tasks,
         private EntityManagerInterface $em,
         private AgentRuntimeInterface $runtime,
         private AgentDispatcher $dispatcher,
         private ContextBuilder $contextBuilder,
         private MeetingService $meetingService,
+        private MeetingBudgets $budgets,
         private LoggerInterface $logger,
     ) {
     }
@@ -58,6 +62,17 @@ final readonly class ExecuteAgentTaskMessageHandler
             $task->status = AgentTaskStatus::Cancelled;
             $this->em->flush();
             $this->meetingService->record($meeting, 'task.cancelled', ['taskKey' => $task->taskKey]);
+
+            return;
+        }
+
+        // Budget: Maximale Ausfuehrungsversuche pro Task
+        if ($this->budgets->taskExhausted($task)) {
+            $task->status = AgentTaskStatus::Failed;
+            $task->error = sprintf('Budget erschöpft: maximal %d Ausführungsversuche pro Aufgabe.', $this->budgets->maxRunsPerTask());
+            $this->em->flush();
+            $this->meetingService->record($meeting, 'task.failed', ['taskKey' => $task->taskKey, 'reason' => 'budget_exhausted']);
+            $this->dispatcher->dispatchReady($meeting);
 
             return;
         }
@@ -116,6 +131,11 @@ final readonly class ExecuteAgentTaskMessageHandler
 
         // Abhaengige Tasks nachziehen
         $this->dispatcher->dispatchReady($meeting);
+
+        // Sind alle Tasks abgeschlossen, wird die Aggregation angestossen
+        if ([] === $this->dispatcher->openTasks($meeting)) {
+            $this->bus->dispatch(new AggregateMeetingMessage((int) $meeting->id));
+        }
     }
 
     private function countRuns(AgentTask $task): int

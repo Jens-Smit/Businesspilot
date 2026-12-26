@@ -22,6 +22,7 @@ final class AgentDispatcher
         private readonly AgentTaskRepository $tasks,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $bus,
+        private readonly MeetingBudgets $budgets,
     ) {
     }
 
@@ -67,16 +68,28 @@ final class AgentDispatcher
         return $created;
     }
 
-    /** Stellt alle aktuell ausfuehrbaren Tasks des Meetings in die Queue. */
+    /**
+     * Stellt alle aktuell ausfuehrbaren Tasks des Meetings in die Queue.
+     * Paralleles Budget: hoechstens app.meeting_max_parallel_tasks laufende/queued
+     * Tasks pro Meeting.
+     */
     public function dispatchReady(Meeting $meeting): int
     {
         $dispatched = 0;
-        foreach ($this->tasks->findBy(['meeting' => $meeting]) as $task) {
+        $freeSlots = $this->budgets->freeSlots((int) $meeting->id);
+        if ($freeSlots < 1) {
+            return 0;
+        }
+
+        foreach ($this->tasks->findBy(['meeting' => $meeting], ['createdAt' => 'ASC']) as $task) {
             if (AgentTaskStatus::Planned !== $task->status) {
                 continue;
             }
             if (!$this->dependenciesSatisfied($task)) {
                 continue;
+            }
+            if ($dispatched >= $freeSlots) {
+                break;
             }
 
             $task->status = AgentTaskStatus::Queued;
@@ -86,6 +99,24 @@ final class AgentDispatcher
         }
 
         return $dispatched;
+    }
+
+    /**
+     * Offene (nicht abgeschlossene) Tasks des Meetings; Grundlage fuer die
+     * Aggregations-Entscheidung.
+     *
+     * @return list<AgentTask>
+     */
+    public function openTasks(Meeting $meeting): array
+    {
+        $open = [];
+        foreach ($this->tasks->findBy(['meeting' => $meeting]) as $task) {
+            if (!$task->status->isFinished()) {
+                $open[] = $task;
+            }
+        }
+
+        return $open;
     }
 
     public function dependenciesSatisfied(AgentTask $task): bool
