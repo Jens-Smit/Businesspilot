@@ -137,9 +137,11 @@ php bin/console ai:agent:call mailer                        # Agent im Terminal 
 php bin/console debug:scheduler                             # geplante Aufgaben anzeigen
 ```
 
-**Hinweis Scheduler:** Er läuft nur, solange der Worker läuft (also Rechner an). Verpasste Läufe werden nicht nachgeholt –
-dafür gibt es den Dashboard-Button. Das Tageslimit schützt vor Doppel-Erzeugung, du kannst zusätzlich auch einen Betriebssystem-Cron
-`0 6 * * * cd /pfad/businesspilot && php bin/console app:daily-prepare` einrichten.
+**Hinweis Scheduler:** `src/Schedule.php` registriert derzeit keine wiederkehrenden Aufgaben – die in diesem
+README genannten Zeitangaben („alle 10 Min.“, „06:00“) beschreiben bisher manuelle bzw. per Betriebssystem-Cron
+ausgelöste Läufe. Bis die Zeitpläne registriert sind, verwenden Sie die Dashboard-Buttons bzw. einen
+Betriebssystem-Cron, z. B.
+`0 6 * * * cd /pfad/businesspilot && php bin/console app:daily-prepare`.
 
 ## 9. Hinweise
 

@@ -25,8 +25,11 @@ jobs:
 
       - name: Build test database
         run: |
-          composer dump-env test --no-interaction || true
-          APP_ENV=test php bin/console doctrine:schema:update --force --no-interaction
+          composer dump-env test --no-interaction
+          APP_ENV=test php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Build Tailwind CSS
+        run: php bin/console tailwind:build
 
       - name: PHPUnit
         run: APP_ENV=test php vendor/bin/phpunit
@@ -38,7 +41,7 @@ jobs:
         run: php bin/console lint:twig templates/
 
       - name: Container lint (dev)
-        run: php bin/console lint:container || true
+        run: php bin/console lint:container
 
   deploy:
     name: Deploy (nur main)
@@ -59,7 +62,8 @@ jobs:
       - name: Install dependencies (prod)
         run: composer install --prefer-dist --no-interaction --no-progress --no-dev --optimize-autoloader
 
-      - name: Deployment vorbereiten
+      - name: Deployment vorbereiten (Platzhalter, kein echtes Deployment)
         run: |
+          php bin/console tailwind:build
           php bin/console asset-map:compile
           echo "Build-Artefakt vorbereitet – Deployment-Ziel hier ergänzen (z. B. rsync/SSH oder Platform.sh)."
