@@ -31,6 +31,7 @@ final class AgentRuntime implements AgentRuntimeInterface
     ) {
     }
 
+
     /**
      * Fuehrt die Aufgabe eines Agenten aus. $agentKey wird gegen die Allowlist
      * geprueft; unbekannte Keys fuehren zu einem Fehler, nie zu beliebigem Code.
@@ -77,6 +78,7 @@ final class AgentRuntime implements AgentRuntimeInterface
             'ai.agent.analyst' => $this->analyst,
             'ai.agent.support' => $this->support,
             'ai.agent.marketer' => $this->marketer,
+            'ai.agent.analyst' => $this->analyst,
             default => throw new \InvalidArgumentException(sprintf('Kein Runtime-Agent fuer "%s" konfiguriert.', $agentKey)),
         };
     }

@@ -21,3 +21,4 @@ framework:
             App\Message\ModerateMeetingMessage: async
             App\Message\PlanMeetingMessage: async
             App\Message\ExecuteAgentTaskMessage: async
+            App\Message\AggregateMeetingMessage: async

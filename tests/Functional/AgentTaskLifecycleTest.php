@@ -45,7 +45,13 @@ final class AgentTaskLifecycleTest extends KernelTestCase
         $registry = $container->get(\App\Service\Agent\AgentRegistry::class);
         $registry->ensureDefaults();
 
-        $dispatcher = new AgentDispatcher($registry, $container->get(AgentTaskRepository::class), $em, $spyBus);
+        $dispatcher = new AgentDispatcher(
+            $registry,
+            $container->get(AgentTaskRepository::class),
+            $em,
+            $spyBus,
+            $container->get(\App\Service\Agent\MeetingBudgets::class),
+        );
 
         // 1. Plan anlegen: zwei parallele Tasks, einer abhaengig
         $tasks = $dispatcher->createTasks($meeting, [
@@ -81,12 +87,14 @@ final class AgentTaskLifecycleTest extends KernelTestCase
         };
 
         $handler = new \App\Messenger\Handler\ExecuteAgentTaskMessageHandler(
+            $spyBus,
             $container->get(AgentTaskRepository::class),
             $container->get(EntityManagerInterface::class),
             $runtime,
             $dispatcher,
             $container->get(\App\Service\Meeting\ContextBuilder::class),
             $meetingService,
+            $container->get(\App\Service\Agent\MeetingBudgets::class),
             new NullLogger(),
         );
 
@@ -111,6 +119,49 @@ final class AgentTaskLifecycleTest extends KernelTestCase
         $summary = $taskRepo->findOneBy(['meeting' => $meeting, 'taskKey' => 'summary']);
         self::assertSame(AgentTaskStatus::Queued, $summary->status, 'Abhängiger Task muss nach Abschluss seiner Vorgänger queued sein.');
         self::assertContains($summary->id, array_map(static fn ($m) => $m->taskId, $spyBus->messages));
+
+        // 4. Letzten Task abschliessen -> Aggregation wird angestossen
+        $handler(new ExecuteAgentTaskMessage((int) $summary->id));
+
+        self::assertInstanceOf(
+            \App\Message\AggregateMeetingMessage::class,
+            $spyBus->messages[\count($spyBus->messages) - 1],
+            'Nach Abschluss aller Tasks muss die Aggregation dispatcht werden.',
+        );
+    }
+
+    public function testParallelBudgetLimitsDispatch(): void
+    {
+        self::bootKernel();
+        $container = static::getContainer();
+        $em = $container->get(EntityManagerInterface::class);
+        $user = $this->createTestUser($em);
+
+        $meetingService = $container->get(MeetingService::class);
+        $meeting = $meetingService->create($user, 'Budget-Test '.uniqid(), 'Ziel');
+        $meetingService->start($meeting);
+
+        $spyBus = new SpyMessageBus();
+        $registry = $container->get(\App\Service\Agent\AgentRegistry::class);
+        $registry->ensureDefaults();
+
+        $dispatcher = new AgentDispatcher(
+            $registry,
+            $container->get(AgentTaskRepository::class),
+            $em,
+            $spyBus,
+            $container->get(\App\Service\Agent\MeetingBudgets::class),
+        );
+
+        $plan = [];
+        for ($i = 0; $i < 5; ++$i) {
+            $plan[] = ['key' => 't'.$i, 'agent' => 'analyst', 'title' => 'Task '.$i, 'instructions' => 'I', 'depends_on' => []];
+        }
+        $dispatcher->createTasks($meeting, $plan);
+
+        // Limit: app.meeting_max_parallel_tasks = 3
+        self::assertSame(3, $dispatcher->dispatchReady($meeting));
+        self::assertCount(3, $spyBus->messages);
     }
 
     private function createTestUser(EntityManagerInterface $em): \App\Entity\User

@@ -26,6 +26,7 @@ Verfügbare Agenten:
 - mailer: Vertriebs- und E-Mail-Aufgaben (erstellt nur Entwürfe)
 - support: Kundenservice und Wissensbasis
 - marketer: Marketing-Beiträge und Kampagnen
+- critic: Qualitätsprüfung von Ergebnissen (für Review-Aufgaben am Ende)
 
 Regeln:
 - Maximal 8 Aufgaben, präzise und ergebnisorientiert formuliert.
