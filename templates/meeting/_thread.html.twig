@@ -1,6 +1,8 @@
     <div class="space-y-3" data-meeting-thread>
         {% for message in messages %}
-            <div class="rounded-lg p-4 shadow-sm
+            <div data-message-id="{{ message.id }}"
+                 {% if message.messageType.value == 'agent' %}data-agent-message="1" data-speak-text="{{ message.content|e('html_attr') }}"{% endif %}
+                 class="rounded-lg p-4 shadow-sm
                 {% if message.messageType.value == 'user' %}border border-blue-200 bg-blue-50
                 {% elseif message.messageType.value == 'agent' %}border border-slate-200 bg-white
                 {% else %}border border-slate-100 bg-slate-50 text-slate-500{% endif %}">

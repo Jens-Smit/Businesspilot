@@ -127,6 +127,20 @@ final class VoiceSessionTest extends WebTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testVoiceOutputToggleIsRendered(): void
+    {
+        $user = $this->loginTestUser($this->client);
+        $meeting = $this->createMeeting($user);
+
+        $this->client->request('GET', '/meetings/'.$meeting->id);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(
+            'data-voice-output',
+            (string) $this->client->getResponse()->getContent(),
+            'Der Sprachausgabe-Umschalter muss im Meeting-Detail erscheinen.',
+        );
+    }
+
     private function createMeeting(\App\Entity\User $user): \App\Entity\Meeting
     {
         return static::getContainer()->get(MeetingService::class)
