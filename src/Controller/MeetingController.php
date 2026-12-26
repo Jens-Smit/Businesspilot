@@ -200,6 +200,26 @@ final class MeetingController extends AbstractController
         return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
     }
 
+    #[Route('/meetings/{id}/tasks.json', name: 'app_meeting_tasks_json', methods: ['GET'])]
+    public function tasksJson(Meeting $meeting, AgentTaskRepository $tasks): Response
+    {
+        $this->assertMeetingAccess($meeting);
+
+        $items = [];
+        foreach ($tasks->findBy(['meeting' => $meeting], ['createdAt' => 'ASC']) as $task) {
+            $items[] = [
+                'id' => $task->id,
+                'key' => $task->taskKey,
+                'title' => $task->title,
+                'agent' => $task->agent->agentKey,
+                'status' => $task->status->value,
+                'depends_on' => array_map(static fn ($dependency) => $dependency->id, $task->getDependencies()),
+            ];
+        }
+
+        return $this->json(['tasks' => $items]);
+    }
+
     #[Route('/meetings/{id}/events', name: 'app_meeting_events', methods: ['GET'])]
     public function events(Meeting $meeting, Request $request, AgentEventRepository $events): Response
     {

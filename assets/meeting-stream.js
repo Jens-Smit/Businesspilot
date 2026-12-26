@@ -24,6 +24,7 @@ if (container) {
                 if (tasksWrapper) {
                     tasksWrapper.innerHTML = data.tasks;
                 }
+                document.dispatchEvent(new CustomEvent('meeting:updated'));
             })
             .catch(() => {});
     };
