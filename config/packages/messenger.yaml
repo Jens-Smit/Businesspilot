@@ -19,3 +19,5 @@ framework:
 
         routing:
             App\Message\ModerateMeetingMessage: async
+            App\Message\PlanMeetingMessage: async
+            App\Message\ExecuteAgentTaskMessage: async
