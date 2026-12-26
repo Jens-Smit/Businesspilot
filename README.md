@@ -103,12 +103,13 @@ php bin/console tailwind:build          # einmalig
 symfony server:start                    # startet Webserver + Tailwind-Watcher + Scheduler (Worker aus .symfony.local.yaml)
 ```
 
-Ohne Symfony CLI in drei Terminals:
+Ohne Symfony CLI in vier Terminals:
 
 ```bash
 php -S 127.0.0.1:8000 -t public
 php bin/console tailwind:build --watch
 php bin/console messenger:consume scheduler_default -vv
+php bin/console messenger:consume async -vv
 ```
 
 Öffnen: `http://127.0.0.1:8000` bzw. im lokalen Netzwerk `http://server-ip:8000`. Die App läuft bewusst nicht im
@@ -137,11 +138,14 @@ php bin/console ai:agent:call mailer                        # Agent im Terminal 
 php bin/console debug:scheduler                             # geplante Aufgaben anzeigen
 ```
 
-**Hinweis Scheduler:** `src/Schedule.php` registriert derzeit keine wiederkehrenden Aufgaben – die in diesem
-README genannten Zeitangaben („alle 10 Min.“, „06:00“) beschreiben bisher manuelle bzw. per Betriebssystem-Cron
-ausgelöste Läufe. Bis die Zeitpläne registriert sind, verwenden Sie die Dashboard-Buttons bzw. einen
-Betriebssystem-Cron, z. B.
-`0 6 * * * cd /pfad/businesspilot && php bin/console app:daily-prepare`.
+**Hinweis Scheduler:** Die wiederkehrenden Aufgaben sind über `#[AsPeriodicTask]`/`#[AsCronTask]`-Attribute auf den
+Console-Commands registriert (`debug:scheduler` zeigt sie an). Der Scheduler läuft nur, solange der Worker läuft
+(also Rechner an); verpasste Läufe werden nachgeholt (stateful). Die tägliche Entwurfs-Neuerzeugung
+(`app:daily-prepare`) ist bewusst NICHT geplant und passiert nur über den Dashboard-Button oder CLI.
+
+**Hinweis Messenger:** Für asynchrone Jobs (Agent-/Voice-Aufgaben der 2.0-Architektur) läuft ein separater Worker
+`php bin/console messenger:consume async -vv`. Nicht verarbeitbare Nachrichten landen im `failed`-Transport
+(`php bin/console messenger:failed:show`), mit bis zu 3 Retries und exponentiellem Backoff.
 
 ## 9. Hinweise
 

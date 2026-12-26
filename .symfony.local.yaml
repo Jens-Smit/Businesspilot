@@ -3,5 +3,8 @@ workers:
     tailwind:
         cmd: ['symfony', 'console', 'tailwind:build', '--watch']
     scheduler:
-        # Führt die Cron-Aufgaben aus: 05:30 Auswertung, 06:00 Entwürfe, alle 10 Min. Mail-Abruf
+        # Führt die Cron-Aufgaben aus: 05:30 Auswertung, alle 10 Min. Mail-Abruf, alle 15 Min. Marketing-Veröffentlichung
         cmd: ['symfony', 'console', 'messenger:consume', 'scheduler_default', '-vv']
+    async:
+        # Asynchrone Jobs (Agent-/Voice-Aufgaben der 2.0-Architektur)
+        cmd: ['symfony', 'console', 'messenger:consume', 'async', '-vv']
