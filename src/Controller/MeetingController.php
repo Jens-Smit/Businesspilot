@@ -16,6 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use App\Repository\AgentEventRepository;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -196,6 +198,105 @@ final class MeetingController extends AbstractController
         $bus->dispatch(new \App\Message\ExecuteAgentTaskMessage((int) $task->id));
 
         return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
+    }
+
+    #[Route('/meetings/{id}/events', name: 'app_meeting_events', methods: ['GET'])]
+    public function events(Meeting $meeting, Request $request, AgentEventRepository $events): Response
+    {
+        $this->assertMeetingAccess($meeting);
+
+        $after = max(0, (int) $request->query->get('after', 0));
+        $items = [];
+        foreach ($events->findBy(['meeting' => $meeting], ['sequence' => 'ASC']) as $event) {
+            if ($event->sequence > $after) {
+                $items[] = [
+                    'eventId' => $event->id,
+                    'meetingId' => $meeting->id,
+                    'sequence' => $event->sequence,
+                    'type' => $event->eventType,
+                    'occurredAt' => $event->occurredAt->format(DATE_ATOM),
+                    'payload' => $event->payload,
+                ];
+            }
+        }
+
+        return $this->json(['events' => $items]);
+    }
+
+    #[Route('/meetings/{id}/stream', name: 'app_meeting_stream', methods: ['GET'])]
+    public function eventStream(Meeting $meeting, AgentEventRepository $events): StreamedResponse
+    {
+        $this->assertMeetingAccess($meeting);
+
+        $meetingId = (int) $meeting->id;
+        $lastSequence = $events->nextSequence($meetingId) - 1;
+
+        return new StreamedResponse(function () use ($events, $meetingId, &$lastSequence): void {
+            // Server-Sent Events: Die Datenbank bleibt die Wahrheit; der Stream
+            // liefert nur Benachrichtigungen ueber neue Events. Der Client lud
+            // beim Verbindungsabbruch ueber /events?after= nach.
+            echo "retry: 3000\n\n";
+            flush();
+
+            $startedAt = time();
+            while (true) {
+                if (\connection_aborted()) {
+                    break;
+                }
+
+                $next = $events->nextSequence($meetingId) - 1;
+                if ($next > $lastSequence) {
+                    for ($seq = $lastSequence + 1; $seq <= $next; ++$seq) {
+                        $event = $events->findOneBy(['meeting' => $meetingId, 'sequence' => $seq]);
+                        if (null === $event) {
+                            continue;
+                        }
+                        echo 'data: '.json_encode([
+                            'eventId' => $event->id,
+                            'meetingId' => $meetingId,
+                            'sequence' => $event->sequence,
+                            'type' => $event->eventType,
+                        ], JSON_THROW_ON_ERROR)."\n\n";
+                    }
+                    $lastSequence = $next;
+                    flush();
+                }
+
+                if (time() - $startedAt >= 55) {
+                    break; // Verbindungsaufbau neu, der Client verbindet sich automatisch
+                }
+                sleep(2);
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    #[Route('/meetings/{id}/updates', name: 'app_meeting_updates', methods: ['GET'])]
+    public function updates(Meeting $meeting, MeetingMessageRepository $messages, AgentTaskRepository $tasks): Response
+    {
+        $this->assertMeetingAccess($meeting);
+
+        return $this->json([
+            'status' => $meeting->status->value,
+            'thread' => $this->renderView('meeting/_thread.html.twig', [
+                'meeting' => $meeting,
+                'messages' => $messages->findThread($meeting),
+            ]),
+            'tasks' => $this->renderView('meeting/_tasks.html.twig', [
+                'meeting' => $meeting,
+                'tasks' => $tasks->findBy(['meeting' => $meeting], ['createdAt' => 'ASC']),
+            ]),
+        ]);
+    }
+
+    private function assertMeetingAccess(Meeting $meeting): void
+    {
+        if ($this->currentUser()->id !== $meeting->createdBy->id) {
+            throw $this->createAccessDeniedException('Dieses Meeting gehört einem anderen Benutzer.');
+        }
     }
 
     private function currentUser(): \App\Entity\User
