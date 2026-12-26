@@ -3,7 +3,11 @@
 namespace App\Controller;
 
 use App\Entity\Meeting;
+use App\Entity\AgentTask;
+use App\Enum\AgentTaskStatus;
 use App\Message\ModerateMeetingMessage;
+use App\Message\PlanMeetingMessage;
+use App\Repository\AgentTaskRepository;
 use App\Repository\MeetingMessageRepository;
 use App\Repository\MeetingParticipantRepository;
 use App\Repository\MeetingRepository;
@@ -23,6 +27,7 @@ final class MeetingController extends AbstractController
 {
     public function __construct(
         private readonly MeetingService $meetings,
+        private readonly \Doctrine\ORM\EntityManagerInterface $em,
     ) {
     }
 
@@ -62,11 +67,13 @@ final class MeetingController extends AbstractController
         Meeting $meeting,
         MeetingMessageRepository $messages,
         MeetingParticipantRepository $participants,
+        AgentTaskRepository $tasks,
     ): Response {
         return $this->render('meeting/show.html.twig', [
             'meeting' => $meeting,
             'messages' => $messages->findThread($meeting),
             'participants' => $participants->findBy(['meeting' => $meeting]),
+            'tasks' => $tasks->findBy(['meeting' => $meeting], ['createdAt' => 'ASC']),
         ]);
     }
 
@@ -82,7 +89,7 @@ final class MeetingController extends AbstractController
         if (!$alreadyRunning) {
             $this->meetings->start($meeting);
         }
-        $bus->dispatch(new ModerateMeetingMessage((int) $meeting->id));
+        $bus->dispatch(new PlanMeetingMessage((int) $meeting->id));
 
         return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
     }
@@ -164,6 +171,29 @@ final class MeetingController extends AbstractController
             return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
         }
         $this->meetings->complete($meeting);
+
+        return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
+    }
+
+    #[Route('/tasks/{id}/retry', name: 'app_meeting_task_retry', methods: ['POST'])]
+    public function retryTask(Request $request, AgentTask $task, MessageBusInterface $bus): Response
+    {
+        $meeting = $task->meeting;
+        if (!$this->isCsrfTokenValid('meeting_control', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Ungültiges Formular-Token.');
+
+            return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
+        }
+
+        if ($meeting->isFinished() || AgentTaskStatus::Failed !== $task->status) {
+            $this->addFlash('error', 'Nur fehlgeschlagene Aufgaben in laufenden Meetings können wiederholt werden.');
+
+            return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
+        }
+
+        $task->status = AgentTaskStatus::Queued;
+        $this->em->flush();
+        $bus->dispatch(new \App\Message\ExecuteAgentTaskMessage((int) $task->id));
 
         return $this->redirectToRoute('app_meeting_show', ['id' => $meeting->id]);
     }
