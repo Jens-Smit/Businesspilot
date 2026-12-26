@@ -28,6 +28,9 @@ jobs:
           composer dump-env test --no-interaction
           APP_ENV=test php bin/console doctrine:migrations:migrate --no-interaction
 
+      - name: Build Tailwind CSS
+        run: php bin/console tailwind:build
+
       - name: PHPUnit
         run: APP_ENV=test php vendor/bin/phpunit
 
@@ -59,7 +62,8 @@ jobs:
       - name: Install dependencies (prod)
         run: composer install --prefer-dist --no-interaction --no-progress --no-dev --optimize-autoloader
 
-      - name: Deployment vorbereiten
+      - name: Deployment vorbereiten (Platzhalter, kein echtes Deployment)
         run: |
+          php bin/console tailwind:build
           php bin/console asset-map:compile
           echo "Build-Artefakt vorbereitet – Deployment-Ziel hier ergänzen (z. B. rsync/SSH oder Platform.sh)."
