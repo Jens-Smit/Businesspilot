@@ -22,3 +22,4 @@ framework:
             App\Message\PlanMeetingMessage: async
             App\Message\ExecuteAgentTaskMessage: async
             App\Message\AggregateMeetingMessage: async
+            App\Message\ProcessVoiceInputMessage: async

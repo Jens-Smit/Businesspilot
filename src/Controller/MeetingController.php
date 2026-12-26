@@ -16,7 +16,11 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use App\Entity\VoiceSession;
+use App\Enum\VoiceSessionStatus;
+use App\Message\ProcessVoiceInputMessage;
 use App\Repository\AgentEventRepository;
+use App\Repository\VoiceSessionRepository;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -310,6 +314,92 @@ final class MeetingController extends AbstractController
                 'tasks' => $tasks->findBy(['meeting' => $meeting], ['createdAt' => 'ASC']),
             ]),
         ]);
+    }
+
+    #[Route('/meetings/{id}/voice/transcriptions', name: 'app_meeting_voice_upload', methods: ['POST'])]
+    public function voiceUpload(Request $request, Meeting $meeting, MessageBusInterface $bus): Response
+    {
+        $this->assertMeetingAccess($meeting);
+
+        if (!$this->isCsrfTokenValid('meeting_voice', (string) $request->request->get('_token'))) {
+            return $this->json(['error' => 'Ungültiges Token.'], 403);
+        }
+
+        if ($meeting->isFinished()) {
+            return $this->json(['error' => 'Das Meeting ist bereits beendet.'], 409);
+        }
+
+        $file = $request->files->get('audio');
+        if (!$file instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+            return $this->json(['error' => 'Keine Audiodatei erhalten.'], 400);
+        }
+
+        // Inhaltbasierte Schaetzung als Sicherheitsnetz (Text-Uploads werden
+        // abgelehnt),Client-Mime als deklarativer Typ gegen die Allowlist.
+        $guessed = strtolower((string) $file->getMimeType());
+        $mimeType = strtolower((string) $file->getClientMimeType());
+        if (str_starts_with($guessed, 'text/')) {
+            return $this->json(['error' => 'Ungültiges Audioformat.'], 415);
+        }
+        if (!\in_array($mimeType, VoiceSession::ALLOWED_MIME, true)) {
+            return $this->json(['error' => 'Ungültiges Audioformat.'], 415);
+        }
+        if ($file->getSize() > VoiceSession::MAX_BYTES) {
+            return $this->json(['error' => 'Aufnahme zu groß (maximal 5 MiB).'], 413);
+        }
+
+        $session = new VoiceSession();
+        $session->meeting = $meeting;
+        $session->mimeType = $mimeType;
+
+        // Sichere, zufaellige Ablage im var/-Bereich (nicht oeffentlich erreichbar)
+        $dir = $this->getParameter('kernel.project_dir').'/var/voice';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0o700, true);
+        }
+        $name = bin2hex(random_bytes(16)).'.audio';
+        $file->move($dir, $name);
+        $session->audioFile = $dir.'/'.$name;
+
+        $this->em->persist($session);
+        $this->em->flush();
+
+        $bus->dispatch(new ProcessVoiceInputMessage((int) $session->id));
+
+        return $this->json(['voiceSessionId' => $session->id], 201);
+    }
+
+    #[Route('/voice/sessions/{id}', name: 'app_meeting_voice_status', methods: ['GET'])]
+    public function voiceStatus(VoiceSession $session): Response
+    {
+        $this->assertMeetingAccess($session->meeting);
+
+        return $this->json([
+            'id' => $session->id,
+            'status' => $session->status->value,
+            'transcript' => VoiceSessionStatus::Transcribed === $session->status ? $session->transcript : null,
+        ]);
+    }
+
+    #[Route('/voice/sessions/{id}/discard', name: 'app_meeting_voice_discard', methods: ['POST'])]
+    public function voiceDiscard(Request $request, VoiceSession $session): Response
+    {
+        $this->assertMeetingAccess($session->meeting);
+
+        if (!$this->isCsrfTokenValid('meeting_voice', (string) $request->request->get('_token'))) {
+            return $this->json(['error' => 'Ungültiges Token.'], 403);
+        }
+
+        if (null !== $session->audioFile && is_file($session->audioFile)) {
+            @unlink($session->audioFile);
+        }
+        $session->audioFile = null;
+        if (VoiceSessionStatus::Transcribed !== $session->status) {
+            $session->status = VoiceSessionStatus::Discarded;
+        }
+        $this->em->flush();
+
+        return $this->json(['status' => 'ok']);
     }
 
     private function assertMeetingAccess(Meeting $meeting): void

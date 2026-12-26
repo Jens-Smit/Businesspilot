@@ -51,6 +51,11 @@ services:
         autowire: true
         autoconfigure: true
 
+    # Voice 2.0: Standard-STT-Adapter (Null-Implementierung bis ein Anbieter
+    # konfiguriert wird; ein echter Adapter implementiert SpeechToTextInterface)
+    App\Service\Voice\SpeechToTextInterface:
+        alias: App\Service\Voice\NullSpeechToText
+
     App\:
         resource: '../src/'
         exclude:
