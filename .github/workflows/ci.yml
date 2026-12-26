@@ -43,6 +43,19 @@ jobs:
       - name: Container lint (dev)
         run: php bin/console lint:container
 
+  docker:
+    name: Docker-Build (nginx + PHP-FPM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build runtime image
+        run: docker build -t businesspilot:ci .
+
+      - name: Validate compose file
+        run: |
+          APP_SECRET=ci-not-a-secret docker compose config --quiet
+
   deploy:
     name: Deploy (nur main)
     needs: tests
