@@ -96,6 +96,28 @@ php bin/console doctrine:migrations:migrate -n
 php bin/console app:seed          # Beispiel-Vorlagen + Produktwissen-Eintrag (danach im Frontend anpassen)
 ```
 
+## 6a. Alternativ: Kompletter Stack per Docker (nginx + PHP-FPM + PostgreSQL)
+
+Alle Container mit einem Befehl – Web, Scheduler-Worker, Async-Worker und Datenbank:
+
+```bash
+# Secrets als Umgebungsvariablen setzen (nie committen)
+export APP_SECRET=$(openssl rand -hex 32)
+export MISTRAL_API_KEY=...            # weitere Secrets optional via .env.docker (siehe .env.docker.example)
+
+docker compose up -d                 # baut das Image, startet postgres, app und beide Worker
+```
+
+- Aufruf: `http://127.0.0.1:8008` – der Web-Port ist bewusst nur auf localhost gebunden.
+- Beim Start des `app`-Containers werden die Doctrine-Migrationen automatisch ausgeführt.
+- Dienste: `postgres` (Fachdatenbank), `app` (nginx + PHP 8.4-FPM), `worker-scheduler`
+  (Zeitpläne: Mail-Abruf, Marketing-Veröffentlichung, KI-Auswertung), `worker-async`
+  (Agenten-/Meeting-/Voice-Jobs der 2.0-Architektur).
+- Weitere App-Secrets (SMTP, IMAP, GitHub, LinkedIn …) als `.env.docker` neben die
+  `docker-compose.yaml` legen (Vorlage: `.env.docker.example`); compose lädt die Datei automatisch.
+- Logs: `docker compose logs -f app worker-async` · Stop: `docker compose down`
+  (Daten bleiben in den Volumes `pgdata` und `var_data`).
+
 ## 6. Tailwind bauen & starten
 
 ```bash
