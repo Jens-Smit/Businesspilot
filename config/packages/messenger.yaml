@@ -1,5 +1,20 @@
-# Messenger wird für den Scheduler (Cron-Aufgaben) benötigt.
+# Messenger: Scheduler (Cron-Aufgaben) + asynchroner Worker-Betrieb.
 # E-Mails werden bewusst synchron und nur auf Knopfdruck gesendet (kein Routing der Mailer-Messages).
 framework:
     messenger:
         enabled: true
+        failure_transport: failed
+
+        transports:
+            # Asynchrone Jobs (Agent-/Voice-Aufgaben, spaetere Phasen) in der Fachdatenbank
+            async:
+                dsn: '%env(MESSENGER_ASYNC_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
+            failed:
+                dsn: '%env(MESSENGER_FAILED_DSN)%'
+
+        routing: []
