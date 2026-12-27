@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,25 @@ final class Version20261226181900 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if ($this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            $this->addSql('ALTER INDEX IDX_D02897DE7B00651C RENAME TO IDX_D8AD8ED57B00651C');
+            $this->addSql('ALTER INDEX IDX_D02897DE74C3A5A RENAME TO IDX_D8AD8ED5F35A78CE');
+            $this->addSql('ALTER INDEX IDX_D02897DEDBB1F64 RENAME TO IDX_D8AD8ED51F55203D');
+            $this->addSql('ALTER INDEX IDX_C742E1B1700040C RENAME TO IDX_1B40AE7700047D2');
+            $this->addSql('ALTER INDEX UNIQ_1D8D864F652AA10C RENAME TO UNIQ_28D5B5AB9F75D7B0');
+            $this->addSql('ALTER INDEX IDX_E9A6A51537A1329 RENAME TO IDX_B883883537A1329');
+            $this->addSql('ALTER INDEX IDX_E9A6A517B00651C3E4AD1B3 RENAME TO IDX_B8838837B00651C3E4AD1B3');
+            $this->addSql('ALTER INDEX IDX_E9A6A5177000040C RENAME TO IDX_B883883700047D2');
+            $this->addSql('ALTER INDEX IDX_A5026AA37B00651C RENAME TO IDX_1F5A4D537B00651C');
+            $this->addSql('ALTER INDEX IDX_A5026AA3F5B6117B RENAME TO IDX_1F5A4D534DA12D5');
+            $this->addSql('ALTER INDEX IDX_A5026AA39395C3F3 RENAME TO IDX_1F5A4D539395C3F3');
+            $this->addSql('ALTER TABLE marketing_post RENAME CONSTRAINT FK_D02897DEDBB1F64 TO FK_D8AD8ED51F55203D');
+            $this->addSql('ALTER TABLE support_issue_draft RENAME CONSTRAINT FK_C742E1B1700040C TO FK_1B40AE7700047D2');
+            $this->addSql('ALTER TABLE support_message RENAME CONSTRAINT FK_E9A6A5177000040C TO FK_B883883700047D2');
+            $this->addSql('ALTER TABLE support_ticket RENAME CONSTRAINT FK_A5026AA39395C3F3 TO FK_1F5A4D539395C3F3');
+            return;
+        }
+
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TEMPORARY TABLE __temp__marketing_post AS SELECT id, channel, title, content, image_prompt, image_url, planned_at, status, published_at, error_message, published_url, created_at, updated_at, topic_id FROM marketing_post');
         $this->addSql('DROP TABLE marketing_post');
@@ -60,6 +80,25 @@ final class Version20261226181900 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if ($this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            $this->addSql('ALTER INDEX IDX_D8AD8ED57B00651C RENAME TO IDX_D02897DE7B00651C');
+            $this->addSql('ALTER INDEX IDX_D8AD8ED5F35A78CE RENAME TO IDX_D02897DE74C3A5A');
+            $this->addSql('ALTER INDEX IDX_D8AD8ED51F55203D RENAME TO IDX_D02897DEDBB1F64');
+            $this->addSql('ALTER INDEX IDX_1B40AE7700047D2 RENAME TO IDX_C742E1B1700040C');
+            $this->addSql('ALTER INDEX UNIQ_28D5B5AB9F75D7B0 RENAME TO UNIQ_1D8D864F652AA10C');
+            $this->addSql('ALTER INDEX IDX_B883883537A1329 RENAME TO IDX_E9A6A51537A1329');
+            $this->addSql('ALTER INDEX IDX_B8838837B00651C3E4AD1B3 RENAME TO IDX_E9A6A517B00651C3E4AD1B3');
+            $this->addSql('ALTER INDEX IDX_B883883700047D2 RENAME TO IDX_E9A6A5177000040C');
+            $this->addSql('ALTER INDEX IDX_1F5A4D537B00651C RENAME TO IDX_A5026AA37B00651C');
+            $this->addSql('ALTER INDEX IDX_1F5A4D534DA12D5 RENAME TO IDX_A5026AA3F5B6117B');
+            $this->addSql('ALTER INDEX IDX_1F5A4D539395C3F3 RENAME TO IDX_A5026AA39395C3F3');
+            $this->addSql('ALTER TABLE marketing_post RENAME CONSTRAINT FK_D8AD8ED51F55203D TO FK_D02897DEDBB1F64');
+            $this->addSql('ALTER TABLE support_issue_draft RENAME CONSTRAINT FK_1B40AE7700047D2 TO FK_C742E1B1700040C');
+            $this->addSql('ALTER TABLE support_message RENAME CONSTRAINT FK_B883883700047D2 TO FK_E9A6A5177000040C');
+            $this->addSql('ALTER TABLE support_ticket RENAME CONSTRAINT FK_1F5A4D539395C3F3 TO FK_A5026AA39395C3F3');
+            return;
+        }
+
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TEMPORARY TABLE __temp__marketing_post AS SELECT id, channel, title, content, image_prompt, image_url, planned_at, status, published_at, error_message, published_url, created_at, updated_at, topic_id FROM marketing_post');
         $this->addSql('DROP TABLE marketing_post');
