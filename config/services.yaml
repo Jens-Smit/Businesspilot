@@ -46,15 +46,22 @@ parameters:
     # Login: Registrierung nach Erstkontakt abschaltbar (REGISTRATION_OPEN=0 in .env.local)
     app.registration_open: '%env(bool:REGISTRATION_OPEN)%'
 
+    # Voice 2.0: Speech-to-Text ueber die Mistral Transcriptions API
+    app.mistral_api_key: '%env(MISTRAL_API_KEY)%'
+    app.stt_model: '%env(default:app.stt_model_default:STT_MODEL)%'
+    app.stt_model_default: 'voxtral-mini-transcribe-3'
+    app.stt_language: '%env(default:app.stt_language_default:STT_LANGUAGE)%'
+    app.stt_language_default: ''
+
 services:
     _defaults:
         autowire: true
         autoconfigure: true
 
-    # Voice 2.0: Standard-STT-Adapter (Null-Implementierung bis ein Anbieter
-    # konfiguriert wird; ein echter Adapter implementiert SpeechToTextInterface)
+    # Voice 2.0: STT-Adapter (Mistral Transcriptions API; Modell und Sprache ueber
+    # STT_MODEL bzw. STT_LANGUAGE steuerbar, ohne MISTRAL_API_KEY klare Fehlermeldung)
     App\Service\Voice\SpeechToTextInterface:
-        alias: App\Service\Voice\NullSpeechToText
+        alias: App\Service\Voice\MistralSpeechToText
 
     App\:
         resource: '../src/'

@@ -176,6 +176,14 @@ vorliegen.
 `php bin/console messenger:consume async -vv`. Nicht verarbeitbare Nachrichten landen im `failed`-Transport
 (`php bin/console messenger:failed:show`), mit bis zu 3 Retries und exponentiellem Backoff.
 
+**Hinweis Voice (2.0):** Die Meeting-Ansicht kann Audio aufnehmen (Aufnahme-Button, max. 5 MiB) und lässt es vom
+`worker-async` transkribieren; das Transkript erscheint als Nachricht, die Audio-Rohdaten werden danach gelöscht.
+Dafür nutzt `App\Service\Voice\MistralSpeechToText` die Mistral Transcriptions API
+(`POST https://api.mistral.ai/v1/audio/transcriptions`, multipart mit `model` und `file`).
+Voraussetzung ist `MISTRAL_API_KEY`; optional steuert `STT_MODEL` das Modell (Default `voxtral-mini-transcribe-3`)
+und `STT_LANGUAGE` (z. B. `de`) die Sprache – ohne `STT_LANGUAGE` erkennt das Modell sie automatisch.
+Ohne API-Key meldet der Adapter einen klaren Fehler, der Textchat bleibt voll nutzbar.
+
 ## 9. Hinweise
 
 * **Rechtliches (Deutschland):** E-Mail-Werbung an Gewerbetreibende ist nach § 7 UWG ohne (mutmaßliche) Einwilligung heikel;
