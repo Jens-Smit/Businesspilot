@@ -7,6 +7,7 @@
 | Kunden | Anlegen/Bearbeiten/Löschen mit Unternehmen, Adresse, Mitarbeiter, Sitzplätze, Beschreibung, Digitalisierungsquote, Lead-Bewertung, Status u. v. m.; **CSV-Import** (Trennzeichen & Encoding werden erkannt, Dubletten-Erkennung, Fehlerbericht) |
 | Mails | IMAP-Abruf (nur lesen), Posteingang / Entwürfe / Gesendet, Entwürfe bearbeiten, löschen, **senden nur per Klick des Users** (POST + CSRF) |
 | KI (Mistral Small) | Individuelle Akquise-, Nachfass- und Antwort-**Entwürfe** aus Vorlagen + Kundendaten + Produktwissen |
+| **Jarvis** (Dashboard) | Zentraler Sprach-Assistent über alle Bereiche: Frage per Text oder Mikrofon (Mistral STT), Antwort als Text und automatisch vorgelesen (Browser-Sprachausgabe). Jarvis führt **keine Aktionen** aus – Versand und Veröffentlichung bleiben manuell |
 | Automatik | **06:00 Uhr**: 10 neue Akquise-Entwürfe + fällige Nachfass-Entwürfe. 05:30: KI-Auswertung. Alle 10 Min.: Mails abrufen & Antworten klassifizieren |
 | Lead-Management | Status wird bei Antworten automatisch angepasst (Interesse, Absage, Abmeldung → Opt-out), Score-Berechnung, Dashboard |
 | Optimierung | A/B-Test der Vorlagen (Bandit-Auswahl), KI-Erkenntnisse fließen in neue Entwürfe ein, KI schlägt neue Vorlage vor (Übernahme per Klick) |

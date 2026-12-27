@@ -19,6 +19,32 @@
     </div>
 </div>
 
+{{ include('dashboard/_jarvis.html.twig') }}
+
+{# Alle Bereiche auf einen Blick #}
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <a href="{{ path('app_customer_index') }}" class="card block hover:border-indigo-300">
+        <div class="card-title">🏢 Vertrieb</div>
+        <div class="text-2xl font-bold">{{ total }}</div>
+        <div class="mt-1 text-xs text-slate-500">Kunden · {{ unread }} ungelesen · {{ draftsAcquisition + draftsFollowUp + draftsReply }} Entwürfe</div>
+    </a>
+    <a href="{{ path('app_support_dashboard') }}" class="card block hover:border-indigo-300">
+        <div class="card-title">🎧 Support</div>
+        <div class="text-2xl font-bold">{{ support_pending_count() }}</div>
+        <div class="mt-1 text-xs text-slate-500">Tickets zur Freigabe</div>
+    </a>
+    <a href="{{ path('app_marketing_dashboard') }}" class="card block hover:border-indigo-300">
+        <div class="card-title">📣 Marketing</div>
+        <div class="text-2xl font-bold">{{ marketing_pending_count() }}</div>
+        <div class="mt-1 text-xs text-slate-500">Beiträge zur Freigabe</div>
+    </a>
+    <a href="{{ path('app_meeting_index') }}" class="card block hover:border-indigo-300">
+        <div class="card-title">👥 Team</div>
+        <div class="text-2xl font-bold">{{ meetingCount }}</div>
+        <div class="mt-1 text-xs text-slate-500">Meetings · {{ agentCount }} Agenten</div>
+    </a>
+</div>
+
 {# KPI-Karten #}
 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
     <a href="{{ path('app_mail_index', {box: 'inbox'}) }}" class="card block hover:border-indigo-300">

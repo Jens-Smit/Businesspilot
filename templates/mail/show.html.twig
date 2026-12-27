@@ -2,6 +2,7 @@
 {% block title %}{{ mail.subject }}{% endblock %}
 
 {% block body %}
+{{ include('mail/_nav.html.twig') }}
 <div class="mb-4">
     <a href="{{ path('app_mail_index', {box: mail.isInbound ? 'inbox' : (mail.isDraft ? 'drafts' : 'sent')}) }}" class="text-sm text-slate-500 hover:text-slate-800">← Zurück</a>
 </div>
