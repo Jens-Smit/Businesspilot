@@ -73,13 +73,22 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Migrate and validate schema
+      - name: Migrate and validate schema (3 parallele Starts wie im Docker-Stack)
         env:
           APP_ENV: test
           DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8
         run: |
           php bin/console doctrine:database:create --no-interaction
-          php bin/console doctrine:migrations:migrate --no-interaction
+          pids=""
+          for i in 1 2 3; do
+            php docker/migrate-with-lock.php &
+            pids="$pids $!"
+          done
+          status=0
+          for p in $pids; do
+            wait "$p" || status=1
+          done
+          [ "$status" -eq 0 ]
           php bin/console doctrine:schema:validate
 
   docker:

@@ -6,7 +6,7 @@
 set -e
 
 echo "[entrypoint] Warte auf Datenbank und fuehre Migrationen aus..."
-php bin/console doctrine:migrations:migrate --no-interaction --no-debug
+php /var/www/html/docker/migrate-with-lock.php
 
 echo "[entrypoint] Starte: $@"
 exec "$@"
