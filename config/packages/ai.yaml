@@ -38,3 +38,12 @@ ai:
             platform: 'ai.platform.mistral'
             model: 'mistral-small-latest'
             tools: false
+
+        # Jarvis: Zentraler Assistent auf dem Dashboard (Fragen beantworten, lesende Wissens-Tools,
+        # keine Aktionen – Versand und Veröffentlichung bleiben manuell)
+        jarvis:
+            platform: 'ai.platform.mistral'
+            model: 'mistral-small-latest'
+            tools:
+                - 'App\Service\Ai\Tool\ProductKnowledgeTool'
+                - 'App\Service\Ai\Tool\SupportKnowledgeTool'

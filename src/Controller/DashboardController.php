@@ -5,9 +5,11 @@ namespace App\Controller;
 use App\Entity\AiInsight;
 use App\Enum\LeadStatus;
 use App\Enum\MailType;
+use App\Repository\AgentProfileRepository;
 use App\Repository\AiInsightRepository;
 use App\Repository\CustomerRepository;
 use App\Repository\EmailMessageRepository;
+use App\Repository\MeetingRepository;
 use App\Service\Ai\InsightService;
 use App\Service\Stats\CampaignStats;
 use App\Service\Workflow\DailyPreparation;
@@ -23,6 +25,8 @@ final class DashboardController extends AbstractController
         EmailMessageRepository $mails,
         CampaignStats $stats,
         AiInsightRepository $insights,
+        MeetingRepository $meetings,
+        AgentProfileRepository $agents,
     ): Response {
         $byStatus = $customers->countByStatus();
 
@@ -40,6 +44,8 @@ final class DashboardController extends AbstractController
             'overview' => $stats->overview(),
             'variants' => $stats->variantStats(),
             'insight' => $insights->findActive(),
+            'meetingCount' => $meetings->count([]),
+            'agentCount' => $agents->count([]),
         ]);
     }
 
