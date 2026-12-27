@@ -15,6 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * trotzdem grundsaetzlich geschuetzt: Jede Route erfordert eine Anmeldung.
  */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\Table(name: '`user`')]
 #[UniqueEntity(fields: ['email'], errorPath: 'email', message: 'Diese E-Mail-Adresse ist bereits registriert.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {

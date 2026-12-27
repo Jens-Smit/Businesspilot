@@ -91,6 +91,14 @@ jobs:
           [ "$status" -eq 0 ]
           php bin/console doctrine:schema:validate
 
+      - name: ORM-Queries auf reservierte Tabellennamen (user)
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8
+        run: |
+          php bin/console doctrine:query:dql 'SELECT u FROM App\Entity\User u'
+          php bin/console doctrine:query:dql 'SELECT m, u FROM App\Entity\Meeting m JOIN m.createdBy u'
+
   docker:
     name: Docker-Build (nginx + PHP-FPM)
     runs-on: ubuntu-latest
