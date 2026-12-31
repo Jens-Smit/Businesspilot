@@ -1,0 +1,118 @@
+{# Info-Panel: Kennzahlen & Listen – Desktop linke Spalte, Mobil aufklappbare Karten #}
+<div class="grid grid-cols-2 gap-3">
+    <a href="{{ path('app_mail_index', {box: 'inbox'}) }}" class="card block p-3 hover:border-indigo-300">
+        <div class="text-xs font-medium text-slate-500">Ungelesen</div>
+        <div class="text-2xl font-bold {{ unread > 0 ? 'text-amber-600' : '' }}">{{ unread }}</div>
+    </a>
+    <a href="{{ path('app_mail_index', {box: 'drafts'}) }}" class="card block p-3 hover:border-indigo-300">
+        <div class="text-xs font-medium text-slate-500">Entwürfe</div>
+        <div class="text-2xl font-bold">{{ draftsAcquisition + draftsFollowUp + draftsReply }}</div>
+    </a>
+    <div class="card p-3">
+        <div class="text-xs font-medium text-slate-500">Gesendet (7 T.)</div>
+        <div class="text-2xl font-bold">{{ sentWeek }}</div>
+    </div>
+    <div class="card p-3">
+        <div class="text-xs font-medium text-slate-500">Rücklauf</div>
+        <div class="text-2xl font-bold">{{ overview.replyRate }} %</div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <div class="card-title">Lead-Pipeline ({{ total }})</div>
+    <div class="space-y-2.5">
+        {% for s in statuses %}
+            {% set n = byStatus[s.value]|default(0) %}
+            {% set pct = total > 0 ? (n / total * 100)|round : 0 %}
+            <a href="{{ path('app_customer_index', {status: s.value}) }}" class="block">
+                <div class="mb-0.5 flex items-center justify-between text-xs">
+                    <span class="badge {{ s.badge }}">{{ s.label }}</span>
+                    <span class="font-medium">{{ n }}</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-100">
+                    <div class="h-2 rounded-full {{ s.bar }}" style="width: {{ max(pct, n > 0 ? 2 : 0) }}%"></div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card p-4">
+    <div class="card-title">🔥 Interessierte Leads</div>
+    {% for c in hotLeads %}
+        <a href="{{ path('app_customer_show', {id: c.id}) }}" class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0 hover:bg-slate-50">
+            <div class="min-w-0">
+                <div class="truncate text-sm font-medium">{{ c.company }}</div>
+                <div class="truncate text-xs text-slate-500">{{ c.contactName }} {{ c.city ? '· ' ~ c.city }}</div>
+            </div>
+            <span class="badge ml-2 bg-indigo-100 text-indigo-700">{{ c.leadScore }}</span>
+        </a>
+    {% else %}
+        <p class="text-sm text-slate-500">Noch keine interessierten Leads.</p>
+    {% endfor %}
+</div>
+
+<div class="card p-4">
+    <div class="card-title">Neueste Antworten</div>
+    {% for m in latestInbound %}
+        <a href="{{ path('app_mail_show', {id: m.id}) }}" class="block border-b border-slate-100 py-2 last:border-0 hover:bg-slate-50">
+            <div class="flex items-center justify-between gap-2">
+                <span class="truncate text-sm {{ m.readAt is null ? 'font-semibold' : '' }}">{{ m.customer ? m.customer.company : m.fromAddress }}</span>
+                {% if m.sentiment %}<span class="badge {{ m.sentiment.badge }}">{{ m.sentiment.label }}</span>{% endif %}
+            </div>
+            <div class="truncate text-xs text-slate-500">{{ m.subject }} · {{ m.date|date('d.m. H:i') }}</div>
+        </a>
+    {% else %}
+        <p class="text-sm text-slate-500">Noch keine Antworten.</p>
+    {% endfor %}
+</div>
+
+<details class="card p-4">
+    <summary class="cursor-pointer text-sm font-semibold uppercase tracking-wide text-slate-500">KI-Auswertung &amp; Optimierung</summary>
+    <form method="post" action="{{ path('app_dashboard_optimize') }}" class="mt-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('optimize') }}">
+        <button class="btn btn-secondary btn-sm">Jetzt auswerten</button>
+    </form>
+    {% if insight %}
+        <p class="mb-2 mt-2 text-xs text-slate-500">Stand: {{ insight.createdAt|date('d.m.Y H:i') }}</p>
+        <div class="whitespace-pre-line text-sm leading-relaxed">{{ insight.content }}</div>
+        {% if insight.suggestedTemplate and not insight.suggestionAdopted %}
+            <div class="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                <div class="text-sm font-semibold text-indigo-900">Vorschlag: {{ insight.suggestedTemplate.name }}</div>
+                <div class="mt-1 text-sm"><strong>Betreff:</strong> {{ insight.suggestedTemplate.subject }}</div>
+                <div class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ insight.suggestedTemplate.body }}</div>
+                <form method="post" action="{{ path('app_insight_adopt', {id: insight.id}) }}" class="mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('adopt' ~ insight.id) }}">
+                    <button class="btn btn-primary btn-sm">Übernehmen &amp; testen</button>
+                </form>
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="mt-2 text-sm text-slate-500">Nach den ersten 10 gesendeten Mails analysiert die KI täglich um 05:30 Uhr, was Antworten erzeugt.</p>
+    {% endif %}
+</details>
+
+<details class="card p-4">
+    <summary class="cursor-pointer text-sm font-semibold uppercase tracking-wide text-slate-500">Performance je Vorlage</summary>
+    <div class="mt-2">
+        {% if variants %}
+            <div class="overflow-x-auto">
+                <table class="table-base">
+                    <thead><tr><th>Variante</th><th class="text-right">Ges.</th><th class="text-right">Antw.</th><th class="text-right">Pos.</th></tr></thead>
+                    <tbody>
+                    {% for name, v in variants %}
+                        <tr>
+                            <td>{{ name }}</td>
+                            <td class="text-right">{{ v.sent }}</td>
+                            <td class="text-right">{{ v.replied }} ({{ v.replyRate }} %)</td>
+                            <td class="text-right">{{ v.engaged }} ({{ v.engagedRate }} %)</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">Sobald Mails gesendet wurden, erscheint hier die Auswertung.</p>
+        {% endif %}
+    </div>
+</details>

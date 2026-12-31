@@ -46,6 +46,8 @@ final class DashboardController extends AbstractController
             'insight' => $insights->findActive(),
             'meetingCount' => $meetings->count([]),
             'agentCount' => $agents->count([]),
+            'recentMeetings' => $meetings->findBy([], ['createdAt' => 'DESC'], 5),
+            'agents' => $agents->findBy(['enabled' => true], ['name' => 'ASC']),
         ]);
     }
 
