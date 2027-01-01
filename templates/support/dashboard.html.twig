@@ -16,6 +16,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('support_sync_knowledge') }}">
             <button class="btn btn-secondary">📖 GastroOS-Hilfe synchronisieren</button>
         </form>
+        <a href="{{ path('app_support_knowledge_index') }}" class="btn btn-secondary">📖 Support-Wissen</a>
         <a href="{{ path('app_support_ticket_index') }}" class="btn btn-primary">Alle Tickets</a>
     </div>
 </div>

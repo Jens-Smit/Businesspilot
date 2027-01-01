@@ -24,9 +24,7 @@
             {label: 'Posteingang (E-Mail)', icon: '📥', url: path('app_mail_index', {box: 'inbox'}), active: route starts with 'app_mail' or route starts with 'app_template', badge: unread_count()},
             {label: 'Produktwissen', icon: '📚', url: path('app_product_index'), active: route starts with 'app_product'},
             {label: 'Support', type: 'header'},
-            {label: 'Support-Dashboard', icon: '🎧', url: path('app_support_dashboard'), active: route starts with 'app_support' and not (route starts with 'app_support_knowledge') and not (route starts with 'app_support_ticket'), badge: support_pending_count()},
-            {label: 'Tickets', icon: '🎫', url: path('app_support_ticket_index'), active: route starts with 'app_support_ticket'},
-            {label: 'Support-Wissen', icon: '📖', url: path('app_support_knowledge_index'), active: route starts with 'app_support_knowledge'},
+            {label: 'Support-Dashboard', icon: '🎧', url: path('app_support_dashboard'), active: route starts with 'app_support' and not (route starts with 'app_support_ticket'), badge: support_pending_count()},
             {label: 'Marketing', type: 'header'},
             {label: 'Beitragsplan', icon: '📣', url: path('app_marketing_dashboard'), active: route starts with 'app_marketing', badge: marketing_pending_count()},
             {label: 'Team', type: 'header'},
@@ -68,7 +66,7 @@
             {% endfor %}
         </nav>
 
-        <main class="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">
+        <main class="mx-auto w-full {% block main_width %}max-w-7xl{% endblock %} flex-1 p-4 md:p-8">
             {% for type, messages in app.flashes %}
                 {% for message in messages %}
                     <div class="mb-4 rounded-lg border px-4 py-3 text-sm flash-{{ type in ['success', 'error', 'info', 'warning'] ? type : 'info' }}">{{ message }}</div>
